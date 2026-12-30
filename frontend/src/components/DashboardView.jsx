@@ -118,7 +118,7 @@ export function DashboardView({
 
   return (
     <div
-      className="flex h-full flex-col justify-between overflow-hidden px-4 pt-3.5 pb-[88px] select-none"
+      className="flex h-full flex-col justify-between overflow-hidden px-4 pt-3 pb-[calc(84px+env(safe-area-inset-bottom,0px))] select-none"
       style={{
         backgroundImage:
           'radial-gradient(ellipse 80% 34% at 28% 0%, #101A10 0%, rgba(16, 26, 16, 0) 100%)',
@@ -156,18 +156,18 @@ export function DashboardView({
         aria-label={`Open ${pet.name}'s pet space`}
         className="group flex w-full shrink-0 items-center gap-3 py-1 text-left focus:outline-none cursor-pointer"
       >
-        {/* Left: Large unboxed zoomed cat sprite (~170px visual frame) */}
-        <div className="pet-sprite-wrap -ml-3 h-[176px] w-[156px] shrink-0 overflow-hidden">
+        {/* Left: Large unboxed zoomed cat sprite (tuned cleanly for narrow phones) */}
+        <div className="pet-sprite-wrap -ml-3 h-[160px] w-[140px] shrink-0 overflow-hidden min-[400px]:h-[172px] min-[400px]:w-[154px]">
           <img
             src={getPetSpritePath(pet.level, isSad)}
             alt={isSad ? `${pet.name} missed you` : `${pet.name} stage ${stage}`}
-            className="pet-sprite-img scale-[1.55] transition-transform duration-200 group-active:scale-[1.48]"
+            className="pet-sprite-img scale-[1.52] transition-transform duration-200 group-active:scale-[1.45]"
           />
         </div>
 
         {/* Right: Streak, Pts, Cat Name, Quote, Stats, XP */}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h1 className="tabular text-[25px] font-bold leading-[1.08] tracking-[-0.03em] text-[#F4F7F2]">
+          <h1 className="tabular whitespace-nowrap text-[22px] font-bold leading-[1.08] tracking-[-0.03em] text-[#F4F7F2] min-[400px]:text-[25px]">
             {isSad
               ? 'Missed me?'
               : `${loginStreak} ${loginStreak === 1 ? 'day' : 'days'} streak`}
@@ -213,14 +213,14 @@ export function DashboardView({
 
           <p className="text-[12px] leading-snug text-[#A4AEA5]">{encouragement}</p>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+          <div className="mt-0.5 flex flex-nowrap items-center gap-1">
+            <span className="tabular whitespace-nowrap rounded-md border border-white/10 bg-[#151F16]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F7F2] min-[400px]:px-2 min-[400px]:text-[10.5px]">
               HP {pet.stats.hp}
             </span>
-            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+            <span className="tabular whitespace-nowrap rounded-md border border-white/10 bg-[#151F16]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F7F2] min-[400px]:px-2 min-[400px]:text-[10.5px]">
               AGI {pet.stats.agility ?? pet.stats.speed ?? 15}
             </span>
-            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+            <span className="tabular whitespace-nowrap rounded-md border border-white/10 bg-[#151F16]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F7F2] min-[400px]:px-2 min-[400px]:text-[10.5px]">
               PWR {pet.stats.power}
             </span>
           </div>
@@ -399,7 +399,7 @@ export function DashboardView({
                         onOpenExercise(item);
                       }
                     }}
-                    className="flex h-[58px] items-center justify-between gap-2.5 px-3.5 transition-colors hover:bg-white/[0.02] active:bg-white/[0.04] cursor-pointer"
+                    className="flex h-[54px] items-center justify-between gap-2.5 px-3.5 transition-colors hover:bg-white/[0.02] active:bg-white/[0.04] cursor-pointer min-[400px]:h-[58px]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <button

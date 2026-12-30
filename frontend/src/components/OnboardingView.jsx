@@ -100,10 +100,10 @@ export function OnboardingView({
             Tell Kris a bit about you. Your weekly gym plan builds while you hatch your buddy.
           </p>
 
-          <div className="mt-6">
+          <div className="mt-4">
             <label
               htmlFor="user-name"
-              className="mb-2 block text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
+              className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
             >
               Your name
             </label>
@@ -115,12 +115,12 @@ export function OnboardingView({
               placeholder="Maya"
               maxLength={24}
               autoComplete="off"
-              className="w-full rounded-[14px] border border-white/[0.09] bg-[#0E1410] px-4 py-3 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
+              className="w-full rounded-[14px] border border-white/[0.09] bg-[#0E1410] px-4 py-2.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
             />
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+          <div className="mt-4">
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
               Days at the gym per week
             </p>
             <div className="grid grid-cols-4 gap-2">
@@ -147,8 +147,8 @@ export function OnboardingView({
             </div>
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+          <div className="mt-4">
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
               What brings you here?
             </p>
             <div className="flex flex-col gap-2">
@@ -160,7 +160,7 @@ export function OnboardingView({
                     key={id}
                     type="button"
                     onClick={() => setGoal(id)}
-                    className="flex w-full items-center gap-3.5 rounded-[16px] px-4 py-3 text-left transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-3 rounded-[15px] px-3.5 py-2.5 text-left transition-colors cursor-pointer"
                     style={{
                       background: selected
                         ? 'linear-gradient(180deg, #121B11 0%, #172315 100%)'
