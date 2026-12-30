@@ -1,0 +1,338 @@
+import { useState } from 'react';
+import { Activity, ArrowLeft, Check, Flame, Repeat, Target } from 'lucide-react';
+import { GOAL_META } from '../lib/storage.js';
+
+const GOAL_LIST = [
+  { id: 'consistency', icon: Repeat },
+  { id: 'lose_fat', icon: Flame },
+  { id: 'build_muscle', icon: Target },
+  { id: 'stay_active', icon: Activity },
+];
+
+const TAPS_TO_HATCH = 3;
+
+export function OnboardingView({ initialName, initialGoal, initialIsBeginner, onComplete }) {
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState(initialName);
+  const [goal, setGoal] = useState(initialGoal);
+  const [isBeginner, setIsBeginner] = useState(initialIsBeginner);
+
+  const [taps, setTaps] = useState(0);
+  const [eggAnim, setEggAnim] = useState('');
+  const [hatched, setHatched] = useState(false);
+  const [petName, setPetName] = useState('Miso');
+
+  const tapsLeft = Math.max(0, TAPS_TO_HATCH - taps);
+
+  function handleContinueStep1() {
+    if (!name.trim()) return;
+    setStep(2);
+  }
+
+  function handleEggTap() {
+    if (hatched) return;
+    const nextTaps = taps + 1;
+    setTaps(nextTaps);
+
+    if (nextTaps < TAPS_TO_HATCH) {
+      setEggAnim('');
+      window.requestAnimationFrame(() => setEggAnim('anim-egg-wobble'));
+    } else {
+      setEggAnim('anim-egg-pop');
+      window.setTimeout(() => {
+        setHatched(true);
+      }, 390);
+    }
+  }
+
+  function handleFinish() {
+    onComplete({
+      name: name.trim(),
+      goal,
+      isBeginner,
+      petName: petName.trim() || 'Miso',
+    });
+  }
+
+  if (step === 1) {
+    return (
+      <div className="flex h-full flex-col justify-between px-5 pt-6 pb-6">
+        <div className="scroll-area flex-1 pr-0.5">
+          <div className="mb-7">
+            <div className="mb-2 flex items-center justify-between text-[12px] font-medium text-[#A4AEA5]">
+              <span>Step 1 of 2</span>
+              <span>Gymmo</span>
+            </div>
+            <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+              <div className="h-full w-1/2 rounded-full bg-[#B7FF00] transition-all duration-300" />
+            </div>
+          </div>
+
+          <h1 className="text-[36px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
+            Start small.
+          </h1>
+          <p className="mt-2.5 text-[14px] leading-[1.45] text-[#A4AEA5]">
+            A few quick details so Kris can build your day.
+          </p>
+
+          <div className="mt-7">
+            <label
+              htmlFor="user-name"
+              className="mb-2 block text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
+            >
+              Your name
+            </label>
+            <input
+              id="user-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Maya"
+              maxLength={24}
+              autoComplete="off"
+              className="w-full rounded-[14px] border border-white/[0.09] bg-[#0E1410] px-4 py-3.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
+            />
+          </div>
+
+          <div className="mt-7">
+            <p className="mb-2.5 text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+              What brings you here?
+            </p>
+            <div className="flex flex-col gap-2.5">
+              {GOAL_LIST.map(({ id, icon: Icon }) => {
+                const selected = goal === id;
+                const meta = GOAL_META[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setGoal(id)}
+                    className="flex w-full items-center gap-3.5 rounded-[16px] px-4 py-3.5 text-left transition-colors cursor-pointer"
+                    style={{
+                      background: selected
+                        ? 'linear-gradient(180deg, #121B11 0%, #172315 100%)'
+                        : 'linear-gradient(180deg, #0E1410 0%, #121A13 100%)',
+                      border: selected
+                        ? '1px solid #B7FF00'
+                        : '1px solid rgba(255,255,255,0.09)',
+                    }}
+                  >
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]"
+                      style={{
+                        background: selected ? 'rgba(183,255,0,0.12)' : 'rgba(255,255,255,0.04)',
+                        color: selected ? '#B7FF00' : '#A4AEA5',
+                      }}
+                    >
+                      <Icon size={17} strokeWidth={1.75} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold text-[#F4F7F2]">{meta.label}</p>
+                      <p className="mt-0.5 text-[12px] leading-[1.35] text-[#A4AEA5]">
+                        {meta.subtitle}
+                      </p>
+                    </div>
+                    <span
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        background: selected ? '#B7FF00' : 'transparent',
+                        border: selected ? 'none' : '1px solid rgba(255,255,255,0.18)',
+                        color: '#101800',
+                      }}
+                    >
+                      {selected && <Check size={12} strokeWidth={2.5} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-7 pb-6">
+            <p className="mb-2.5 text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+              Are you a beginner?
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsBeginner(true)}
+                className="rounded-[14px] px-3.5 py-3 text-left text-[13px] font-semibold transition-colors cursor-pointer"
+                style={{
+                  background: isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
+                  border: isBeginner
+                    ? '1px solid #B7FF00'
+                    : '1px solid rgba(255,255,255,0.09)',
+                  color: isBeginner ? '#F4F7F2' : '#A4AEA5',
+                }}
+              >
+                Complete beginner
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsBeginner(false)}
+                className="rounded-[14px] px-3.5 py-3 text-left text-[13px] font-semibold transition-colors cursor-pointer"
+                style={{
+                  background: !isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
+                  border: !isBeginner
+                    ? '1px solid #B7FF00'
+                    : '1px solid rgba(255,255,255,0.09)',
+                  color: !isBeginner ? '#F4F7F2' : '#A4AEA5',
+                }}
+              >
+                Some experience
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3">
+          <button
+            type="button"
+            className="btn-lime"
+            onClick={handleContinueStep1}
+            disabled={!name.trim()}
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col justify-between px-5 pt-6 pb-6">
+      <div className="flex flex-1 flex-col">
+        <div className="mb-6">
+          <div className="mb-2 flex items-center justify-between text-[12px] font-medium text-[#A4AEA5]">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="inline-flex items-center gap-1.5 text-[#A4AEA5] hover:text-[#F4F7F2] transition-colors cursor-pointer"
+            >
+              <ArrowLeft size={15} strokeWidth={1.75} />
+              <span>Back</span>
+            </button>
+            <span>Step 2 of 2</span>
+          </div>
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-full rounded-full bg-[#B7FF00]" />
+          </div>
+        </div>
+
+        <h1 className="text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
+          {hatched ? 'Say hello.' : 'Tap to hatch.'}
+        </h1>
+        <p className="mt-2 text-[14px] text-[#A4AEA5]">
+          {hatched
+            ? 'Your buddy grows as you check off daily plans.'
+            : tapsLeft === 1
+              ? 'One more tap and it opens.'
+              : `${tapsLeft} taps left before your buddy wakes up.`}
+        </p>
+
+        <div className="flex flex-1 flex-col items-center justify-center py-4">
+          {!hatched ? (
+            <button
+              type="button"
+              onClick={handleEggTap}
+              aria-label={`Tap egg to hatch (${tapsLeft} taps remaining)`}
+              className="group relative flex flex-col items-center focus:outline-none cursor-pointer"
+            >
+              <div
+                className={`pet-sprite-wrap h-56 w-56 rounded-full ${eggAnim}`}
+                style={{
+                  background:
+                    'radial-gradient(circle at 50% 52%, rgba(183,255,0,0.22) 0%, rgba(183,255,0,0.08) 38%, rgba(5,7,6,0) 70%)',
+                }}
+              >
+                <img
+                  src="/cat-images/egg.jpg"
+                  alt="Glowing cat egg ready to hatch"
+                  className="pet-sprite-img"
+                />
+              </div>
+
+              <div className="mt-4 flex items-center gap-2">
+                {Array.from({ length: TAPS_TO_HATCH }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="h-1 w-9 rounded-full transition-colors duration-200"
+                    style={{
+                      background: i < taps ? '#B7FF00' : 'rgba(255,255,255,0.14)',
+                    }}
+                  />
+                ))}
+              </div>
+              <span className="mt-2.5 text-[12px] font-medium text-[#A4AEA5]">
+                Tap the egg
+              </span>
+            </button>
+          ) : (
+            <div className="flex flex-col items-center anim-hatch-reveal">
+              <div className="pet-sprite-wrap h-56 w-56">
+                <img
+                  src="/cat-images/level-1.jpg"
+                  alt="Level 1 newly hatched Gymmo cat"
+                  className="pet-sprite-img"
+                />
+              </div>
+              <span className="mt-1 text-[12px] font-semibold tracking-wide text-[#B7FF00] uppercase">
+                Level 1 · Kitten
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="gymmo-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="pet-name"
+              className="text-[12px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
+            >
+              Name your cat
+            </label>
+            <span className="tabular text-[11px] font-medium text-[#A4AEA5]">
+              Stage 1 of 5
+            </span>
+          </div>
+          <input
+            id="pet-name"
+            type="text"
+            value={petName}
+            onChange={(e) => setPetName(e.target.value)}
+            placeholder="Miso"
+            maxLength={18}
+            disabled={!hatched}
+            className="mt-2 w-full rounded-[12px] border border-white/[0.09] bg-[#050706]/70 px-3.5 py-2.5 text-[15px] font-semibold text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 disabled:opacity-50"
+          />
+
+          <div className="mt-3.5 flex items-center divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3">
+            <div className="flex-1 pr-2">
+              <p className="text-[11px] text-[#A4AEA5]">HP</p>
+              <p className="tabular text-[15px] font-bold text-[#F4F7F2]">10</p>
+            </div>
+            <div className="flex-1 px-3">
+              <p className="text-[11px] text-[#A4AEA5]">Speed</p>
+              <p className="tabular text-[15px] font-bold text-[#F4F7F2]">10</p>
+            </div>
+            <div className="flex-1 pl-3">
+              <p className="text-[11px] text-[#A4AEA5]">Power</p>
+              <p className="tabular text-[15px] font-bold text-[#F4F7F2]">10</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-4">
+        <button
+          type="button"
+          className="btn-lime"
+          disabled={!hatched}
+          onClick={handleFinish}
+        >
+          Go to Dashboard
+        </button>
+      </div>
+    </div>
+  );
+}

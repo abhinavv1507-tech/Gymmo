@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #050706;
+  --color-bg-glow: #101A10;
+  --color-surface: #0E1410;
+  --color-surface-elevated: #151F16;
+  --color-text: #F4F7F2;
+  --color-muted: #A4AEA5;
+  --color-lime: #B7FF00;
+  --color-lime-ink: #101800;
+  --font-sans: "Gilroy", "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #050706;
+  --glow: #101A10;
+  --surface-a: #0E1410;
+  --surface-b: #151F16;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-soft: rgba(255, 255, 255, 0.07);
+  --text: #F4F7F2;
+  --muted: #A4AEA5;
+  --lime: #B7FF00;
+  --lime-ink: #101800;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background: #050706;
+  color: #F4F7F2;
+  font-family: "Gilroy", "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+/* Desktop framing for mobile-only web app */
+.app-backdrop {
+  min-height: 100dvh;
+  width: 100%;
+  background: #050706;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.phone-frame {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(
+      ellipse 95% 42% at 50% -4%,
+      #101A10 0%,
+      rgba(16, 26, 16, 0.25) 45%,
+      #050706 78%
+    ),
+    #050706;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 520px) {
+  .app-backdrop {
+    align-items: center;
+    padding: 20px 0;
+  }
+
+  .phone-frame {
+    height: min(100dvh - 40px, 880px);
+    border-radius: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Surface Card — subtle gradient, crisp hairline, no shadows or glowing edges */
+.gymmo-card {
+  background: linear-gradient(180deg, #0E1410 0%, #151F16 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+}
+
+.gymmo-card-compact {
+  background: linear-gradient(180deg, #0E1410 0%, #151F16 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 15px;
+}
+
+/* Primary lime button */
+.btn-lime {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  background: #B7FF00;
+  color: #101800;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.btn-lime:active {
+  transform: scale(0.98);
+}
+
+.btn-lime:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Small lime pill */
+.pill-lime {
+  background: #B7FF00;
+  color: #101800;
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 6px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+  white-space: nowrap;
+}
+
+.pill-lime:active {
+  transform: scale(0.96);
+}
+
+.pill-lime:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Secondary button */
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.025);
+  color: #F4F7F2;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 130ms ease, background 130ms ease, border-color 130ms ease;
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Floating glass bottom navigation */
+.bottom-nav-glass {
+  background: rgba(14, 20, 16, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+}
+
+/* Cat sprite dark vignette blending */
+.pet-sprite-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pet-sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0, 0, 0, 0.85) 64%, transparent 86%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0, 0, 0, 0.85) 64%, transparent 86%);
+}
+
+/* Clean custom scrollbars */
+.scroll-area {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.scroll-area::-webkit-scrollbar {
+  display: none;
+}
+
+.h-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.h-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile feedback animations only (taps, hatch, pet, feed, progress) */
+@keyframes egg-wobble {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-7deg) scale(0.97); }
+  45% { transform: rotate(6deg) scale(1.02); }
+  70% { transform: rotate(-4deg) scale(0.99); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes egg-crack-pop {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+@keyframes hatch-reveal {
+  0% { transform: scale(0.76) translateY(12px); opacity: 0; }
+  65% { transform: scale(1.04) translateY(-4px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes pet-purr {
+  0% { transform: scale(1) translateY(0); }
+  25% { transform: scale(1.04, 0.96) translateY(2px); }
+  55% { transform: scale(0.98, 1.03) translateY(-3px); }
+  80% { transform: scale(1.02, 0.99) translateY(1px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes feed-bounce {
+  0% { transform: translateY(0) scale(1); }
+  22% { transform: translateY(-8px) scale(1.05); }
+  45% { transform: translateY(1px) scale(0.96); }
+  68% { transform: translateY(-5px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes evolve-pulse {
+  0% { transform: scale(0.84); opacity: 0; }
+  50% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes float-up-fade {
+  0% { transform: translateY(6px) scale(0.85); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: translateY(-42px) scale(1); opacity: 0; }
+}
+
+.anim-egg-wobble { animation: egg-wobble 420ms ease-in-out; }
+.anim-egg-pop { animation: egg-crack-pop 460ms ease-out forwards; }
+.anim-hatch-reveal { animation: hatch-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-pet-purr { animation: pet-purr 520ms ease-in-out; }
+.anim-feed-bounce { animation: feed-bounce 620ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-evolve-pulse { animation: evolve-pulse 640ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-float-up { animation: float-up-fade 950ms ease-out forwards; }

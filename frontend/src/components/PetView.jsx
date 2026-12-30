@@ -1,0 +1,275 @@
+import { useState } from 'react';
+import { Heart, ShoppingBag, PackageCheck } from 'lucide-react';
+import {
+  STAGE_NAMES,
+  getEvolutionStage,
+  getNextEvolutionLevel,
+  getPetSpritePath,
+  xpRequiredForNextLevel,
+} from '../lib/storage.js';
+import { STORE_ITEMS, getStoreItem } from '../data/store.js';
+
+export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
+  const [subTab, setSubTab] = useState('store');
+  const [petAnim, setPetAnim] = useState('');
+  const [moodNote, setMoodNote] = useState(null);
+  const [floaters, setFloaters] = useState([]);
+  const [evolveBanner, setEvolveBanner] = useState(null);
+
+  const stage = getEvolutionStage(pet.level);
+  const stageName = STAGE_NAMES[stage] || 'Companion';
+  const nextEvoLevel = getNextEvolutionLevel(pet.level);
+  const xpNeeded = xpRequiredForNextLevel(pet.level);
+  const xpPct = Math.min(100, Math.round((pet.xp / Math.max(1, xpNeeded)) * 100));
+  const totalInvCount = inventory.reduce((sum, i) => sum + i.quantity, 0);
+
+  function pushFloater(label, isHeart = false) {
+    const id = Date.now() + Math.random();
+    setFloaters((prev) => [...prev, { id, label, isHeart }]);
+    window.setTimeout(() => {
+      setFloaters((prev) => prev.filter((f) => f.id !== id));
+    }, 980);
+  }
+
+  // Emotional bonding ONLY — explicitly does NOT change XP, stats, or points.
+  function handlePetMe() {
+    setPetAnim('');
+    window.requestAnimationFrame(() => setPetAnim('anim-pet-purr'));
+    pushFloater('', true);
+    const purrs = [
+      `${pet.name} leans into your hand and purrs.`,
+      `${pet.name} blinks slowly. Happy to see you.`,
+      'Soft purring. No stats added — just bonding.',
+    ];
+    setMoodNote(purrs[Math.floor(Math.random() * purrs.length)]);
+  }
+
+  function handleFeedItem(item) {
+    const result = onUseItem(item);
+    setPetAnim('');
+    window.requestAnimationFrame(() =>
+      setPetAnim(result.evolved ? 'anim-evolve-pulse' : 'anim-feed-bounce'),
+    );
+
+    const boosts = [`+${item.xpGain} XP`];
+    if (item.statBoost.hp) boosts.push(`+${item.statBoost.hp} HP`);
+    if (item.statBoost.speed) boosts.push(`+${item.statBoost.speed} SPD`);
+    if (item.statBoost.power) boosts.push(`+${item.statBoost.power} PWR`);
+    pushFloater(boosts.join(' · '));
+    pushFloater('', true);
+    setMoodNote(`${pet.name} enjoyed the ${item.name}.`);
+
+    if (result.evolved) {
+      setEvolveBanner({ stage: result.newStage, level: result.newLevel });
+    }
+  }
+
+  return (
+    <div className="scroll-area flex-1 px-5 pt-5 pb-28">
+      <div className="flex items-center justify-between">
+        <span className="text-[12px] font-medium text-[#A4AEA5]">Companion</span>
+        <span className="tabular rounded-full border border-white/[0.1] bg-[#0E1410] px-3 py-1 text-[12px] font-semibold text-[#B7FF00]">
+          {pet.points} pts
+        </span>
+      </div>
+
+      <div className="mt-2">
+        <h1 className="text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
+          {pet.name}
+        </h1>
+        <p className="tabular mt-1 text-[13px] text-[#A4AEA5]">
+          Level {pet.level} · {stageName} (Stage {stage} of 5)
+        </p>
+      </div>
+
+      <div className="relative my-3 flex flex-col items-center">
+        <div className={`pet-sprite-wrap h-56 w-56 ${petAnim}`}>
+          <img
+            src={getPetSpritePath(pet.level)}
+            alt={`${pet.name} stage ${stage} ${stageName}`}
+            className="pet-sprite-img"
+          />
+        </div>
+
+        <div className="pointer-events-none absolute top-4 inset-x-0 flex justify-center">
+          {floaters.map((f) => (
+            <div
+              key={f.id}
+              className="anim-float-up absolute flex items-center gap-1 rounded-full bg-[#0E1410]/90 px-3 py-1 text-[12px] font-bold text-[#B7FF00]"
+            >
+              {f.isHeart ? (
+                <Heart size={14} strokeWidth={2} className="fill-[#B7FF00] text-[#B7FF00]" />
+              ) : (
+                <span className="tabular">{f.label}</span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={handlePetMe}
+          className="btn-secondary mt-1 rounded-full px-5 py-2.5 text-[13px]"
+        >
+          <Heart size={15} strokeWidth={1.75} className="text-[#B7FF00]" />
+          <span>Pet Me</span>
+        </button>
+        <p className="mt-2 text-center text-[11px] text-[#A4AEA5]">
+          {moodNote || 'Just for bonding · no XP or stats added'}
+        </p>
+      </div>
+
+      <div className="gymmo-card mt-4 p-4">
+        <div className="flex items-center justify-between gap-2 text-[12px]">
+          <span className="font-semibold text-[#F4F7F2]">
+            {nextEvoLevel
+              ? `Evolves at Level ${nextEvoLevel} (+20 all stats)`
+              : 'Max evolution reached'}
+          </span>
+          <span className="tabular text-[#A4AEA5]">
+            {pet.xp} / {xpNeeded} XP
+          </span>
+        </div>
+        <div className="mt-2 h-[4px] w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-[#B7FF00] transition-all duration-300"
+            style={{ width: `${xpPct}%` }}
+          />
+        </div>
+
+        <div className="mt-4 flex divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3">
+          <div className="flex-1 pr-2">
+            <p className="text-[11px] text-[#A4AEA5]">HP</p>
+            <p className="tabular text-[18px] font-bold text-[#F4F7F2]">{pet.stats.hp}</p>
+          </div>
+          <div className="flex-1 px-3">
+            <p className="text-[11px] text-[#A4AEA5]">Speed</p>
+            <p className="tabular text-[18px] font-bold text-[#F4F7F2]">{pet.stats.speed}</p>
+          </div>
+          <div className="flex-1 pl-3">
+            <p className="text-[11px] text-[#A4AEA5]">Power</p>
+            <p className="tabular text-[18px] font-bold text-[#F4F7F2]">{pet.stats.power}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center gap-2 rounded-[14px] border border-white/[0.09] bg-[#0E1410] p-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('store')}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[13px] font-semibold transition-colors cursor-pointer"
+          style={{
+            background: subTab === 'store' ? '#151F16' : 'transparent',
+            color: subTab === 'store' ? '#B7FF00' : '#A4AEA5',
+          }}
+        >
+          <ShoppingBag size={14} strokeWidth={1.75} />
+          <span>Store</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('inventory')}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[13px] font-semibold transition-colors cursor-pointer"
+          style={{
+            background: subTab === 'inventory' ? '#151F16' : 'transparent',
+            color: subTab === 'inventory' ? '#B7FF00' : '#A4AEA5',
+          }}
+        >
+          <PackageCheck size={14} strokeWidth={1.75} />
+          <span className="tabular">Inventory ({totalInvCount})</span>
+        </button>
+      </div>
+
+      {subTab === 'store' ? (
+        <ul className="mt-3 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {STORE_ITEMS.map((item) => {
+            const canAfford = pet.points >= item.cost;
+            return (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-3.5">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#F4F7F2]">{item.name}</p>
+                  <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">{item.shortDesc}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canAfford}
+                  onClick={() => onBuyItem(item)}
+                  className="pill-lime tabular shrink-0"
+                >
+                  {item.cost} pts
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : inventory.length === 0 ? (
+        <div className="mt-3 border-t border-white/[0.08] py-7">
+          <p className="text-[13px] text-[#A4AEA5]">
+            Your bag is empty. Check off exercises to earn Consistency Points.
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-3 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {inventory.map(({ itemId, quantity }) => {
+            const item = getStoreItem(itemId);
+            if (!item) return null;
+            return (
+              <li key={itemId} className="flex items-center justify-between gap-3 py-3.5">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#F4F7F2]">
+                    {item.name}{' '}
+                    <span className="tabular text-[12px] font-medium text-[#A4AEA5]">
+                      ×{quantity}
+                    </span>
+                  </p>
+                  <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">{item.shortDesc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleFeedItem(item)}
+                  className="pill-lime shrink-0"
+                >
+                  {item.category === 'food' ? 'Feed' : 'Use'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {evolveBanner && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050706]/88 px-6 min-[520px]:absolute min-[520px]:rounded-[36px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="gymmo-card w-full max-w-[340px] p-6 text-center anim-evolve-pulse">
+            <p className="text-[11px] font-semibold tracking-wider text-[#B7FF00] uppercase">
+              Evolution · Stage {evolveBanner.stage} of 5
+            </p>
+            <div className="pet-sprite-wrap mx-auto mt-3 h-44 w-44">
+              <img
+                src={getPetSpritePath(evolveBanner.level)}
+                alt={`${pet.name} evolved`}
+                className="pet-sprite-img"
+              />
+            </div>
+            <h2 className="mt-2 text-[24px] font-bold text-[#F4F7F2]">
+              {pet.name} evolved
+            </h2>
+            <p className="tabular mt-1.5 text-[13px] text-[#A4AEA5]">
+              +20 HP · +20 Speed · +20 Power
+            </p>
+            <button
+              type="button"
+              onClick={() => setEvolveBanner(null)}
+              className="btn-lime mt-5"
+            >
+              Keep going
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
