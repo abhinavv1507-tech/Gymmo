@@ -238,7 +238,7 @@ export function PetView({
       </div>
 
       {/* 3-Tab Segmented Switch: Food Store / Moves / Inventory */}
-      <div className="mt-6 flex items-center gap-1 rounded-[14px] border border-white/[0.09] bg-[#0E1410] p-1">
+      <div className="mt-5 flex items-center gap-1 rounded-[14px] border border-white/[0.09] bg-[#0E1410] p-1">
         <button
           type="button"
           onClick={() => setSubTab('store')}

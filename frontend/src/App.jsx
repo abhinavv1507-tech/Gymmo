@@ -64,6 +64,24 @@ export default function App() {
     saveState(state);
   }, [state]);
 
+  // Proportionally scale the 420x860 phone frame on desktop/laptop viewports
+  // so 100% browser zoom shows the full phone silhouette without clipping.
+  useEffect(() => {
+    function updatePhoneScale() {
+      if (window.innerWidth < 520) {
+        document.documentElement.style.setProperty('--phone-scale', '1');
+        return;
+      }
+      const scaleH = (window.innerHeight - 28) / 860;
+      const scaleW = (window.innerWidth - 28) / 420;
+      const next = Math.min(1, Math.max(0.45, Math.min(scaleH, scaleW)));
+      document.documentElement.style.setProperty('--phone-scale', String(next));
+    }
+    updatePhoneScale();
+    window.addEventListener('resize', updatePhoneScale);
+    return () => window.removeEventListener('resize', updatePhoneScale);
+  }, []);
+
   // Evaluate daily login streak once on app open (multiplies XP & coins, triggers sad cat after 2+ missed days)
   useEffect(() => {
     if (!state.user.onboarded) return;

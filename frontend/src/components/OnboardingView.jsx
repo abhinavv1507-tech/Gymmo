@@ -12,6 +12,13 @@ const GOAL_LIST = [
 const DAY_OPTIONS = [3, 4, 5, 6];
 const TAPS_TO_HATCH = 3;
 
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning. Glad you are here.';
+  if (hour < 17) return 'Good afternoon. Glad you are here.';
+  return 'Good evening. Glad you are here.';
+}
+
 export function OnboardingView({
   initialName,
   initialGoal,
@@ -81,10 +88,10 @@ export function OnboardingView({
   // Step 1: Name, Goal, Days per Week, Beginner Status (no equipment question, full gym)
   if (step === 1) {
     return (
-      <div className="flex h-full flex-col justify-between px-5 pt-4 pb-4 min-[400px]:pt-5 min-[400px]:pb-5">
+      <div className="flex h-full flex-col justify-between px-5 pt-5 pb-5">
         <div className="scroll-area flex-1 pr-0.5">
-          <div className="mb-3.5">
-            <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-medium text-[#A4AEA5]">
+          <div className="mb-4">
+            <div className="mb-1.5 flex items-center justify-between text-[12px] font-medium text-[#A4AEA5]">
               <span>Step 1 of 2</span>
               <span>Gymmo</span>
             </div>
@@ -93,17 +100,20 @@ export function OnboardingView({
             </div>
           </div>
 
-          <h1 className="text-[30px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2] [@media(min-height:760px)]:text-[34px]">
+          <p className="text-[12px] font-medium text-[#B7FF00]">
+            {getGreeting()}
+          </p>
+          <h1 className="mt-1 text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
             Start small.
           </h1>
-          <p className="mt-1 text-[13px] leading-[1.35] text-[#A4AEA5]">
-            Tell Kris a bit about you. Your weekly plan builds while you hatch.
+          <p className="mt-1.5 text-[13.5px] leading-[1.4] text-[#A4AEA5]">
+            Tell Kris a bit about you. Your weekly gym plan builds while you hatch your buddy.
           </p>
 
-          <div className="mt-3.5">
+          <div className="mt-4">
             <label
               htmlFor="user-name"
-              className="mb-1 block text-[10.5px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
+              className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
             >
               Your name
             </label>
@@ -115,15 +125,15 @@ export function OnboardingView({
               placeholder="Maya"
               maxLength={24}
               autoComplete="off"
-              className="w-full rounded-[13px] border border-white/[0.09] bg-[#0E1410] px-3.5 py-2 text-[14.5px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
+              className="w-full rounded-[14px] border border-white/[0.09] bg-[#0E1410] px-4 py-2.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
             />
           </div>
 
-          <div className="mt-3">
-            <p className="mb-1 block text-[10.5px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+          <div className="mt-4">
+            <p className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
               Days at the gym per week
             </p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {DAY_OPTIONS.map((days) => {
                 const active = daysPerWeek === days;
                 return (
@@ -131,7 +141,7 @@ export function OnboardingView({
                     key={days}
                     type="button"
                     onClick={() => setDaysPerWeek(days)}
-                    className="tabular rounded-[12px] py-2 text-center text-[12.5px] font-bold transition-colors cursor-pointer"
+                    className="tabular rounded-[13px] py-2.5 text-center text-[13px] font-bold transition-colors cursor-pointer"
                     style={{
                       background: active ? '#B7FF00' : '#0E1410',
                       color: active ? '#101800' : '#F4F7F2',
@@ -147,11 +157,11 @@ export function OnboardingView({
             </div>
           </div>
 
-          <div className="mt-3">
-            <p className="mb-1 block text-[10.5px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+          <div className="mt-4">
+            <p className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
               What brings you here?
             </p>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {GOAL_LIST.map(({ id, icon: Icon }) => {
                 const selected = goal === id;
                 const meta = GOAL_META[id];
@@ -160,7 +170,7 @@ export function OnboardingView({
                     key={id}
                     type="button"
                     onClick={() => setGoal(id)}
-                    className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-3 rounded-[15px] px-3.5 py-2.5 text-left transition-colors cursor-pointer"
                     style={{
                       background: selected
                         ? 'linear-gradient(180deg, #121B11 0%, #172315 100%)'
@@ -171,19 +181,19 @@ export function OnboardingView({
                     }}
                   >
                     <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
                       style={{
                         background: selected ? 'rgba(183,255,0,0.12)' : 'rgba(255,255,255,0.04)',
                         color: selected ? '#B7FF00' : '#A4AEA5',
                       }}
                     >
-                      <Icon size={15} strokeWidth={1.75} />
+                      <Icon size={16} strokeWidth={1.75} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] font-semibold leading-tight text-[#F4F7F2]">
+                      <p className="text-[14px] font-semibold leading-tight text-[#F4F7F2]">
                         {meta.label}
                       </p>
-                      <p className="truncate text-[10.5px] leading-[1.3] text-[#A4AEA5]">
+                      <p className="truncate text-[11px] leading-[1.3] text-[#A4AEA5]">
                         {meta.subtitle}
                       </p>
                     </div>
@@ -203,15 +213,15 @@ export function OnboardingView({
             </div>
           </div>
 
-          <div className="mt-3 pb-1">
-            <p className="mb-1 text-[10.5px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+          <div className="mt-4 pb-2">
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
               Are you a beginner?
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setIsBeginner(true)}
-                className="rounded-[12px] px-3 py-2 text-center text-[12.5px] font-semibold transition-colors cursor-pointer"
+                className="rounded-[13px] px-3 py-2.5 text-center text-[13px] font-semibold transition-colors cursor-pointer"
                 style={{
                   background: isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
                   border: isBeginner
@@ -225,7 +235,7 @@ export function OnboardingView({
               <button
                 type="button"
                 onClick={() => setIsBeginner(false)}
-                className="rounded-[12px] px-3 py-2 text-center text-[12.5px] font-semibold transition-colors cursor-pointer"
+                className="rounded-[13px] px-3 py-2.5 text-center text-[13px] font-semibold transition-colors cursor-pointer"
                 style={{
                   background: !isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
                   border: !isBeginner
@@ -240,10 +250,10 @@ export function OnboardingView({
           </div>
         </div>
 
-        <div className="pt-2.5">
+        <div className="pt-3">
           <button
             type="button"
-            className="btn-lime min-h-[46px]"
+            className="btn-lime"
             onClick={handleContinueStep1}
             disabled={!name.trim()}
           >
