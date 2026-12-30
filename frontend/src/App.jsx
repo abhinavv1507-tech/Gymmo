@@ -5,6 +5,7 @@ import {
   getStreakMultiplier,
   getTodayIso,
   loadState,
+  normalizeExerciseKey,
   resetState,
   saveState,
 } from './lib/storage.js';
@@ -25,6 +26,7 @@ import { PetView } from './components/PetView.jsx';
 import { ArenaView } from './components/ArenaView.jsx';
 import { ArenaBattle } from './components/ArenaBattle.jsx';
 import { ExerciseDetailModal } from './components/ExerciseDetailModal.jsx';
+import { HistoryModal } from './components/HistoryModal.jsx';
 import { BottomNav } from './components/BottomNav.jsx';
 
 function hydrateWeeklyDays(rawDays) {
@@ -48,6 +50,8 @@ export default function App() {
   const [sourceLabel, setSourceLabel] = useState('free-exercise-db starter set');
   const [loadingExercises, setLoadingExercises] = useState(true);
   const [selectedExercise, setSelectedExercise] = useState(null);
+  const [selectedPlanItem, setSelectedPlanItem] = useState(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [activeOpponent, setActiveOpponent] = useState(null);
   const [petInitialTab, setPetInitialTab] = useState('store');
   const [generatingPlan, setGeneratingPlan] = useState(false);
@@ -132,6 +136,7 @@ export default function App() {
       daysPerWeek,
       arenaUsername: '',
       syncedToSupabase: false,
+      weightUnit: 'kg',
     };
 
     const planPromise =
@@ -177,6 +182,8 @@ export default function App() {
         },
       ],
       activeStreakDates: [],
+      workoutHistory: [],
+      exerciseLogs: {},
     });
 
     setActiveTab('dashboard');
@@ -235,6 +242,8 @@ export default function App() {
     const fresh = resetState();
     setState(fresh);
     setSelectedExercise(null);
+    setSelectedPlanItem(null);
+    setHistoryOpen(false);
     setActiveOpponent(null);
     setActiveTab('dashboard');
   }
@@ -273,6 +282,31 @@ export default function App() {
 
       const { pet: updatedPet, evolved } = applyXpAndEvolution(prev.pet, xpDelta, coinsDelta);
 
+      const exKey = normalizeExerciseKey(target.name);
+      const prevHistory = Array.isArray(prev.workoutHistory) ? prev.workoutHistory : [];
+      const nextHistory = nowDone
+        ? [
+            ...prevHistory.filter(
+              (h) => !(h.type === 'exercise' && h.date === today && normalizeExerciseKey(h.name) === exKey),
+            ),
+            {
+              id: `log-${Date.now()}`,
+              type: 'exercise',
+              date: today,
+              timestamp: Date.now(),
+              name: target.name,
+              muscle: target.muscle || 'Full Body',
+              setsReps: target.setsReps || '3 × 10',
+              sets: [],
+              totalVolume: 0,
+              unit: prev.user.weightUnit || 'kg',
+              durationMin: target.estimatedMinutes || 5,
+            },
+          ]
+        : prevHistory.filter(
+            (h) => !(h.type === 'exercise' && h.date === today && normalizeExerciseKey(h.name) === exKey),
+          );
+
       if (nowDone) {
         const multTag = multiplier > 1 ? ` (${multiplier}×)` : '';
         showToast(
@@ -292,6 +326,7 @@ export default function App() {
         weeklyPlan: nextWeekly,
         todayPlan: updatedList,
         activeStreakDates: nextStreakDates,
+        workoutHistory: nextHistory,
         user: {
           ...prev.user,
           streakDays: Math.max(prev.user.loginStreak || 1, nextStreakDates.length),
@@ -393,6 +428,7 @@ export default function App() {
   }
 
   function handleOpenPlanExercise(item) {
+    setSelectedPlanItem(item);
     const match = findExerciseMatch(item.name, exercises);
     if (match) {
       setSelectedExercise(match);
@@ -410,6 +446,102 @@ export default function App() {
       gifUrl: item.gifUrl,
       frameUrls: item.frameUrls,
       source: 'builtin',
+    });
+  }
+
+  function handleChangeWeightUnit(nextUnit) {
+    setState((prev) => ({
+      ...prev,
+      user: { ...prev.user, weightUnit: nextUnit === 'lb' ? 'lb' : 'kg' },
+    }));
+  }
+
+  function handleSaveSetLog(planItem, sets, totalVolume, unit) {
+    const today = getTodayIso();
+    const exKey = normalizeExerciseKey(planItem.name);
+
+    setState((prev) => {
+      const hasWeekly = prev.weeklyPlan && prev.weeklyPlan.length > 0;
+      const dayIdx = hasWeekly ? Math.min(prev.activeDayIndex || 0, prev.weeklyPlan.length - 1) : 0;
+      const currentList = hasWeekly ? prev.weeklyPlan[dayIdx].exercises : prev.todayPlan;
+      const target = currentList.find((item) => item.id === planItem.id);
+      const wasCompleted = Boolean(target?.completed);
+
+      const updatedList = currentList.map((item) =>
+        item.id === planItem.id ? { ...item, completed: true } : item,
+      );
+      const nextWeekly = hasWeekly
+        ? prev.weeklyPlan.map((d, idx) => (idx === dayIdx ? { ...d, exercises: updatedList } : d))
+        : prev.weeklyPlan;
+
+      const multiplier = getStreakMultiplier(prev.user.loginStreak || prev.user.streakDays || 1);
+      const xpDelta = wasCompleted ? 0 : Math.round(18 * multiplier);
+      const coinsDelta = wasCompleted ? 0 : Math.round(22 * multiplier);
+
+      const { pet: updatedPet, evolved } =
+        xpDelta > 0 || coinsDelta > 0
+          ? applyXpAndEvolution(prev.pet, xpDelta, coinsDelta)
+          : { pet: prev.pet, evolved: false };
+
+      if (!wasCompleted) {
+        const multTag = multiplier > 1 ? ` (${multiplier}×)` : '';
+        showToast(
+          evolved
+            ? `${prev.pet.name} evolved!`
+            : `Saved · +${coinsDelta} coins · +${xpDelta} XP${multTag}`,
+        );
+      } else {
+        showToast(`Updated ${planItem.name} log`);
+      }
+
+      if (!wasCompleted && prev.user.arenaUsername) {
+        syncPetIfLinked(updatedPet, prev.user.arenaUsername);
+      }
+
+      const prevHistory = Array.isArray(prev.workoutHistory) ? prev.workoutHistory : [];
+      const durationMin = Math.max(3, sets.length * 2);
+      const nextHistory = [
+        ...prevHistory.filter(
+          (h) => !(h.type === 'exercise' && h.date === today && normalizeExerciseKey(h.name) === exKey),
+        ),
+        {
+          id: `log-${Date.now()}`,
+          type: 'exercise',
+          date: today,
+          timestamp: Date.now(),
+          name: planItem.name,
+          muscle: planItem.muscle || 'Full Body',
+          setsReps: `${sets.length} sets`,
+          sets,
+          totalVolume,
+          unit,
+          durationMin,
+        },
+      ];
+
+      const nextStreakDates = Array.from(new Set([...prev.activeStreakDates, today]));
+
+      return {
+        ...prev,
+        pet: updatedPet,
+        weeklyPlan: nextWeekly,
+        todayPlan: updatedList,
+        activeStreakDates: nextStreakDates,
+        workoutHistory: nextHistory,
+        exerciseLogs: {
+          ...(prev.exerciseLogs || {}),
+          [exKey]: { updatedAt: today, unit, sets },
+        },
+        user: {
+          ...prev.user,
+          streakDays: Math.max(prev.user.loginStreak || 1, nextStreakDates.length),
+          sadActive: false,
+          missedDays: 0,
+          minutesLoggedToday:
+            prev.user.minutesLoggedToday + (wasCompleted ? 0 : durationMin),
+          lastActiveDate: today,
+        },
+      };
     });
   }
 
@@ -632,6 +764,7 @@ export default function App() {
                 onGenerateWeeklyPlan={handleRegenerateWeeklyPlan}
                 onToggleExercise={handleToggleExercise}
                 onOpenExercise={handleOpenPlanExercise}
+                onOpenHistory={() => setHistoryOpen(true)}
                 onAskKris={() => setActiveTab('kris')}
                 onOpenPet={() => setActiveTab('pet')}
                 onResetDemo={handleResetDemo}
@@ -655,7 +788,10 @@ export default function App() {
                 exercises={exercises}
                 sourceLabel={sourceLabel}
                 loading={loadingExercises}
-                onSelectExercise={setSelectedExercise}
+                onSelectExercise={(ex) => {
+                  setSelectedPlanItem(null);
+                  setSelectedExercise(ex);
+                }}
               />
             )}
 
@@ -712,11 +848,32 @@ export default function App() {
           />
         )}
 
+        {historyOpen && (
+          <HistoryModal
+            workoutHistory={state.workoutHistory || []}
+            streakDays={state.user.loginStreak || state.user.streakDays || 1}
+            weightUnit={state.user.weightUnit || 'kg'}
+            onClose={() => setHistoryOpen(false)}
+          />
+        )}
+
         {selectedExercise && (
           <ExerciseDetailModal
             exercise={selectedExercise}
+            planItem={selectedPlanItem}
+            lastLog={
+              selectedPlanItem
+                ? state.exerciseLogs?.[normalizeExerciseKey(selectedPlanItem.name)] || null
+                : null
+            }
+            weightUnit={state.user.weightUnit || 'kg'}
             alreadyInPlan={isSelectedInPlan}
-            onClose={() => setSelectedExercise(null)}
+            onChangeWeightUnit={handleChangeWeightUnit}
+            onSaveSetLog={handleSaveSetLog}
+            onClose={() => {
+              setSelectedExercise(null);
+              setSelectedPlanItem(null);
+            }}
             onAddToPlan={handleAddExerciseToPlan}
           />
         )}

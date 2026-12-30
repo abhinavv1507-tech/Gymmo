@@ -188,6 +188,8 @@ body,
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 46%, rgba(0, 0, 0, 0.85) 62%, transparent 82%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 46%, rgba(0, 0, 0, 0.85) 62%, transparent 82%);
 }
 
 .pet-sprite-img {
@@ -195,8 +197,6 @@ body,
   height: 100%;
   object-fit: cover;
   mix-blend-mode: lighten;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0, 0, 0, 0.85) 64%, transparent 86%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0, 0, 0, 0.85) 64%, transparent 86%);
 }
 
 /* Clean custom scrollbars */

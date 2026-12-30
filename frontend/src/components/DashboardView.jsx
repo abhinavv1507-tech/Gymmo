@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, Clock, Loader2, RotateCcw } from 'lucide-react';
+import { Calendar, Check, ChevronRight, Clock, Loader2, RotateCcw } from 'lucide-react';
 import {
   formatShortDate,
   getEncouragementLine,
@@ -39,6 +39,7 @@ export function DashboardView({
   onGenerateWeeklyPlan,
   onToggleExercise,
   onOpenExercise,
+  onOpenHistory,
   onAskKris,
   onOpenPet,
   onResetDemo,
@@ -128,14 +129,24 @@ export function DashboardView({
         <span className="text-[12px] font-medium tracking-tight text-[#A4AEA5]">
           {formatShortDate()}
         </span>
-        <button
-          type="button"
-          onClick={onResetDemo}
-          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#A4AEA5] transition-colors hover:text-[#F4F7F2] cursor-pointer"
-        >
-          <RotateCcw size={12} strokeWidth={1.75} />
-          <span>Reset Demo</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#A4AEA5] transition-colors hover:text-[#B7FF00] cursor-pointer"
+          >
+            <Calendar size={12} strokeWidth={1.75} />
+            <span>Log</span>
+          </button>
+          <button
+            type="button"
+            onClick={onResetDemo}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#A4AEA5] transition-colors hover:text-[#F4F7F2] cursor-pointer"
+          >
+            <RotateCcw size={12} strokeWidth={1.75} />
+            <span>Reset Demo</span>
+          </button>
+        </div>
       </header>
 
       {/* 2. HERO PET STAGE (Open & unboxed, large cat, entire stage opens Pet tab) */}

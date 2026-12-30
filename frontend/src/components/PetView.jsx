@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart, ShoppingBag, PackageCheck, Swords } from 'lucide-react';
 import {
   STAGE_NAMES,
@@ -16,6 +16,20 @@ const FOOD_GROUPS = [
   { key: 'power', title: 'Power Foods' },
 ];
 
+const PET_REACTION_FRAMES = [
+  '/cat-images/pet-happy.jpg',
+  '/cat-images/pet-purr.jpg',
+  '/cat-images/pet-happy.jpg',
+];
+
+const PET_FLOAT_POOL = [
+  { label: 'purrr', isHeart: false },
+  { label: '', isHeart: true },
+  { label: 'happy', isHeart: false },
+  { label: 'mrrp', isHeart: false },
+  { label: 'cozy', isHeart: false },
+];
+
 export function PetView({
   user,
   pet,
@@ -31,14 +45,37 @@ export function PetView({
 }) {
   const [subTab, setSubTab] = useState(initialSubTab);
   const [petAnim, setPetAnim] = useState('');
+  const [reactionFrame, setReactionFrame] = useState(null);
   const [moodNote, setMoodNote] = useState(null);
   const [floaters, setFloaters] = useState([]);
   const [evolveBanner, setEvolveBanner] = useState(null);
+
+  const frameTimersRef = useRef([]);
+  const floaterIndexRef = useRef(0);
 
   const stage = getEvolutionStage(pet.level);
   const stageName = STAGE_NAMES[stage] || 'Companion';
   const isSad = Boolean(user?.sadActive);
   const missedDays = Number(user?.missedDays) || 0;
+
+  useEffect(() => {
+    // Preload petting reaction frames so swaps are instant with no flicker
+    if (typeof Image !== 'undefined') {
+      ['/cat-images/pet-happy.jpg', '/cat-images/pet-purr.jpg'].forEach((src) => {
+        const img = new Image();
+        img.src = src;
+      });
+    }
+    return () => {
+      frameTimersRef.current.forEach((id) => window.clearTimeout(id));
+      frameTimersRef.current = [];
+    };
+  }, []);
+
+  function clearFrameTimers() {
+    frameTimersRef.current.forEach((id) => window.clearTimeout(id));
+    frameTimersRef.current = [];
+  }
   const nextEvoLevel = getNextEvolutionLevel(pet.level);
   const xpNeeded = xpRequiredForNextLevel(pet.level);
   const xpPct = Math.min(100, Math.round((pet.xp / Math.max(1, xpNeeded)) * 100));
@@ -47,7 +84,8 @@ export function PetView({
 
   function pushFloater(label, isHeart = false) {
     const id = Date.now() + Math.random();
-    setFloaters((prev) => [...prev, { id, label, isHeart }]);
+    const offsetX = Math.round((Math.random() - 0.5) * 86);
+    setFloaters((prev) => [...prev, { id, label, isHeart, offsetX }]);
     window.setTimeout(() => {
       setFloaters((prev) => prev.filter((f) => f.id !== id));
     }, 980);
@@ -56,15 +94,29 @@ export function PetView({
   // Emotional bonding ONLY — explicitly does NOT change XP, stats, or coins.
   function handlePetMe() {
     if (isSad && onCheerUp) onCheerUp();
+    clearFrameTimers();
     setPetAnim('');
     window.requestAnimationFrame(() => setPetAnim('anim-pet-purr'));
-    pushFloater('', true);
+
+    // Multi-frame hand-drawn expression cycle for Stage 1 Kitten
+    if (stage === 1) {
+      setReactionFrame(PET_REACTION_FRAMES[0]);
+      const t1 = window.setTimeout(() => setReactionFrame(PET_REACTION_FRAMES[1]), 340);
+      const t2 = window.setTimeout(() => setReactionFrame(PET_REACTION_FRAMES[2]), 760);
+      const t3 = window.setTimeout(() => setReactionFrame(null), 1180);
+      frameTimersRef.current = [t1, t2, t3];
+    }
+
+    const pick = PET_FLOAT_POOL[floaterIndexRef.current % PET_FLOAT_POOL.length];
+    floaterIndexRef.current += 1;
+    pushFloater(pick.label, pick.isHeart);
+
     const purrs = isSad
       ? [`${pet.name} perks up! Glad you're back.`]
       : [
           `${pet.name} leans into your hand and purrs.`,
-          `${pet.name} blinks slowly. Happy to see you.`,
-          'Soft purring. No stats or coins added — just bonding.',
+          `${pet.name} squints happily. Feels good.`,
+          `${pet.name} tilts in for another scratch.`,
         ];
     setMoodNote(purrs[Math.floor(Math.random() * purrs.length)]);
   }
@@ -109,20 +161,26 @@ export function PetView({
         </p>
       </div>
 
-      <div className="relative my-3 flex flex-col items-center">
-        <div className={`pet-sprite-wrap h-52 w-52 ${petAnim}`}>
+      <div className="relative my-2 flex flex-col items-center">
+        <button
+          type="button"
+          onClick={handlePetMe}
+          aria-label={`Tap ${pet.name} to pet`}
+          className={`pet-sprite-wrap h-56 w-56 cursor-pointer transition-transform duration-150 active:scale-[0.95] focus:outline-none ${petAnim}`}
+        >
           <img
-            src={getPetSpritePath(pet.level, isSad)}
+            src={reactionFrame || getPetSpritePath(pet.level, isSad)}
             alt={isSad ? `${pet.name} missed you` : `${pet.name} stage ${stage} ${stageName}`}
-            className="pet-sprite-img scale-[1.2]"
+            className="pet-sprite-img scale-[1.32] pointer-events-none select-none"
           />
-        </div>
+        </button>
 
         <div className="pointer-events-none absolute top-4 inset-x-0 flex justify-center">
           {floaters.map((f) => (
             <div
               key={f.id}
-              className="anim-float-up absolute flex items-center gap-1 rounded-full bg-[#0E1410]/90 px-3 py-1 text-[12px] font-bold text-[#B7FF00]"
+              style={{ marginLeft: `${f.offsetX || 0}px` }}
+              className="anim-float-up absolute flex items-center gap-1 rounded-full border border-[#B7FF00]/25 bg-[#0E1410]/92 px-3 py-1 text-[12px] font-bold text-[#B7FF00]"
             >
               {f.isHeart ? (
                 <Heart size={14} strokeWidth={2} className="fill-[#B7FF00] text-[#B7FF00]" />
@@ -133,19 +191,13 @@ export function PetView({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={handlePetMe}
-          className="btn-secondary mt-1 rounded-full px-5 py-2.5 text-[13px]"
-        >
-          <Heart size={15} strokeWidth={1.75} className="text-[#B7FF00]" />
-          <span>Pet Me</span>
-        </button>
-        <p className="mt-2 text-center text-[11px] text-[#A4AEA5]">
-          {moodNote ||
-            (isSad
-              ? `Missed me? Away ${missedDays} days · Pet to cheer ${pet.name} up`
-              : 'Just for bonding · no XP, stats, or coins added')}
+        <p className="mt-1 text-center text-[12px] font-medium text-[#F4F7F2]/85">
+          {moodNote || (isSad ? `Tap ${pet.name} to cheer up` : `Tap ${pet.name} to pet`)}
+        </p>
+        <p className="mt-0.5 text-center text-[11px] text-[#A4AEA5]">
+          {isSad
+            ? `Missed me? Away ${missedDays} days`
+            : 'Bonding only · no XP, stats, or coins added'}
         </p>
       </div>
 

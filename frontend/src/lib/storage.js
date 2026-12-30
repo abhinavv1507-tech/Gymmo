@@ -132,9 +132,19 @@ export function evaluateLoginStreak(user, todayIso = getTodayIso()) {
   };
 }
 
-// Total XP threshold per level step (simple and rewarding with workouts + Arena wins)
+// Two-phase XP curve:
+// - Lv 1–4 (fast first evolution at Lv 5 to build early momentum)
+// - Lv 5–9 (steady climb so Stage 3 feels earned)
+// - Lv 10+ (longer progression toward Stages 4 & 5)
 export function xpRequiredForNextLevel(level) {
-  return 60 + (Math.max(1, level) - 1) * 25;
+  const lvl = Math.max(1, Math.round(Number(level) || 1));
+  if (lvl <= 4) {
+    return 80 + (lvl - 1) * 35; // 80, 115, 150, 185 (total 530 XP to Stage 2)
+  }
+  if (lvl <= 9) {
+    return 280 + (lvl - 5) * 75; // 280, 355, 430, 505, 580
+  }
+  return 680 + (lvl - 10) * 110; // 680, 790, ... 1670 at Lv 19->20
 }
 
 export function getTodayIso() {
@@ -226,6 +236,7 @@ export function createInitialState() {
       daysPerWeek: 4,
       arenaUsername: '',
       syncedToSupabase: false,
+      weightUnit: 'kg',
     },
     pet: {
       name: 'Miso',
@@ -250,6 +261,8 @@ export function createInitialState() {
     equippedMoves: [...DEFAULT_EQUIPPED_MOVES],
     messages: [],
     activeStreakDates: [],
+    workoutHistory: [],
+    exerciseLogs: {},
   };
 }
 
@@ -300,6 +313,9 @@ export function loadState() {
       ),
       messages: Array.isArray(parsed.messages) ? parsed.messages : [],
       activeStreakDates: Array.isArray(parsed.activeStreakDates) ? parsed.activeStreakDates : [],
+      workoutHistory: Array.isArray(parsed.workoutHistory) ? parsed.workoutHistory : [],
+      exerciseLogs:
+        parsed.exerciseLogs && typeof parsed.exerciseLogs === 'object' ? parsed.exerciseLogs : {},
     };
   } catch {
     return createInitialState();
@@ -342,4 +358,114 @@ export function formatShortDate(date = new Date()) {
     month: 'short',
     day: 'numeric',
   });
+}
+
+export function normalizeExerciseKey(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+// Parse "3 × 10", "3 sets of 12 reps", "2 x 8 each", or "15 min" into starter set count & reps.
+export function parsePlannedSetsReps(setsReps) {
+  const raw = String(setsReps || '').trim();
+  const pairMatch = raw.match(/(\d+)\s*(?:x|×|sets?\s*of)\s*(\d+)/i);
+  if (pairMatch) {
+    return {
+      sets: Math.min(8, Math.max(1, Number(pairMatch[1]) || 3)),
+      reps: Math.min(100, Math.max(1, Number(pairMatch[2]) || 10)),
+    };
+  }
+  const singleSet = raw.match(/(\d+)\s*sets?/i);
+  if (singleSet) {
+    return { sets: Math.min(8, Math.max(1, Number(singleSet[1]) || 3)), reps: 10 };
+  }
+  return { sets: 3, reps: 10 };
+}
+
+function addDaysIso(baseIso, deltaDays) {
+  const [y, m, d] = String(baseIso).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+// Aggregate workout history into stats, a 28-day heatmap, and 4 weekly trend buckets.
+export function computeHistoryStats(workoutHistory = [], todayIso = getTodayIso()) {
+  const safeList = Array.isArray(workoutHistory) ? workoutHistory : [];
+  const byDate = {};
+  let totalMinutes = 0;
+  let totalVolume = 0;
+
+  for (const entry of safeList) {
+    if (!entry?.date) continue;
+    if (!byDate[entry.date]) byDate[entry.date] = { count: 0, minutes: 0, entries: [] };
+    const mins = Math.max(0, Number(entry.durationMin) || 0);
+    byDate[entry.date].count += 1;
+    byDate[entry.date].minutes += mins;
+    byDate[entry.date].entries.push(entry);
+    totalMinutes += mins;
+    totalVolume += Math.max(0, Number(entry.totalVolume) || 0);
+  }
+
+  // 28-day heatmap ending today (oldest -> newest)
+  const heatmap = [];
+  for (let offset = 27; offset >= 0; offset -= 1) {
+    const date = addDaysIso(todayIso, -offset);
+    const dayData = byDate[date] || { count: 0, minutes: 0 };
+    heatmap.push({
+      date,
+      dayNum: Number(date.slice(8, 10)),
+      count: dayData.count,
+      minutes: dayData.minutes,
+      isToday: offset === 0,
+    });
+  }
+
+  // 4 weekly buckets (W-3, W-2, Last, This wk)
+  const weeklyBuckets = [];
+  for (let w = 3; w >= 0; w -= 1) {
+    const startOffset = w * 7 + 6;
+    const endOffset = w * 7;
+    let minutes = 0;
+    let logs = 0;
+    let activeDays = 0;
+    for (let o = startOffset; o >= endOffset; o -= 1) {
+      const d = addDaysIso(todayIso, -o);
+      if (byDate[d]) {
+        minutes += byDate[d].minutes;
+        logs += byDate[d].count;
+        activeDays += 1;
+      }
+    }
+    weeklyBuckets.push({
+      label: w === 0 ? 'This wk' : w === 1 ? 'Last wk' : `${w}w ago`,
+      minutes: Math.round(minutes),
+      logs,
+      activeDays,
+    });
+  }
+
+  const timeline = Object.keys(byDate)
+    .sort((a, b) => (a < b ? 1 : -1))
+    .map((date) => ({
+      date,
+      minutes: Math.round(byDate[date].minutes),
+      entries: [...byDate[date].entries].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)),
+    }));
+
+  const uniqueDates = Object.keys(byDate).length;
+
+  return {
+    totalLogs: safeList.length,
+    totalSessions: uniqueDates,
+    totalMinutes: Math.round(totalMinutes),
+    totalVolume: Math.round(totalVolume),
+    heatmap,
+    weeklyBuckets,
+    timeline,
+  };
 }
