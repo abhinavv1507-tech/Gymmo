@@ -267,7 +267,7 @@ export function ArenaBattle({
       setLog(`${defenderName}'s Spotter cut ${moveName} & reflected ${reflected} HP!`);
     } else {
       setLog(
-        `${attackerName} used ${moveName} for ${finalDmg}${crit ? ' — CRIT!' : ' HP.'}`,
+        `${attackerName} used ${moveName} for ${finalDmg}${crit ? ' HP (CRIT!)' : ' HP.'}`,
       );
     }
 
@@ -299,7 +299,7 @@ export function ArenaBattle({
     const setDefAnim = isPlayer ? setOppAnim : setPlayerAnim;
     const setAtkHp = isPlayer ? setPlayerHp : setOppHp;
 
-    // 1. Guard & Recover — Emerald dome shield + heal ring
+    // 1. Guard & Recover: Emerald dome shield + heal ring
     if (moveId === 'guard') {
       const heal = Math.round(atkMaxHp * 0.18);
       const nextAtkHp = Math.min(atkMaxHp, currentAtkHp + heal);
@@ -317,7 +317,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 2. Iron Spotter — Golden metallic shield flash
+    // 2. Iron Spotter: Golden metallic shield flash
     if (moveId === 'iron_spotter') {
       if (isPlayer) setPlayerReflect(true);
       else setOppReflect(true);
@@ -332,7 +332,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 3. Pre-Workout Surge — Electric lime energy pillar
+    // 3. Pre-Workout Surge: Electric lime energy pillar
     if (moveId === 'preworkout_surge') {
       if (isPlayer) {
         setPlayerPwrBuffTurns(3);
@@ -352,7 +352,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 4. Cardio Flurry — 3 rapid micro-lunges + 3 burst rings + stacked numbers
+    // 4. Cardio Flurry: 3 rapid micro-lunges + 3 burst rings + stacked numbers
     if (moveId === 'cardio_flurry') {
       let runningDefHp = currentDefHp;
       let totalDmg = 0;
@@ -407,7 +407,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 5. Deadlift Slam — High jump + orange shockwave impact ring + screen shake + recoil
+    // 5. Deadlift Slam: High jump + orange shockwave impact ring + screen shake + recoil
     if (moveId === 'deadlift_slam') {
       setAtkAnim(slamClass);
       schedule(() => {
@@ -442,7 +442,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 6. Protein Drain — Damage hit + emerald siphoning orb + floating heal
+    // 6. Protein Drain: Damage hit + emerald siphoning orb + floating heal
     if (moveId === 'protein_drain') {
       setAtkAnim(lungeClass);
       triggerFx('protein_drain', attackerSide, 540);
@@ -474,7 +474,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 7. PR Roar — Expanding pink-rose shockwave rings + -25% PWR debuff
+    // 7. PR Roar: Expanding pink-rose shockwave rings + -25% PWR debuff
     if (moveId === 'pr_roar') {
       triggerFx('pr_roar', attackerSide, 680);
       triggerShake();
@@ -503,7 +503,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 8. Swift Dash — Fast cyan dash streak slicing across target
+    // 8. Swift Dash: Fast cyan dash streak slicing across target
     if (moveId === 'swift_dash') {
       setAtkAnim(lungeClass);
       triggerFx('swift_dash', defenderSide, 420);
@@ -537,7 +537,7 @@ export function ArenaBattle({
       return;
     }
 
-    // 9. Power Strike — Diagonal lime slash arc + heavy impact
+    // 9. Power Strike: Diagonal lime slash arc + heavy impact
     setAtkAnim(lungeClass);
     schedule(() => {
       const dodgeChance = Math.min(
@@ -625,7 +625,7 @@ export function ArenaBattle({
 
   useEffect(() => {
     if (!playerGoesFirst && !outcome) {
-      setLog(`${opponent.cat_name} has higher Agility — strikes first!`);
+      setLog(`${opponent.cat_name} has higher Agility and strikes first!`);
       runOpponentTurn(playerMaxHp, oppMaxHp, false, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

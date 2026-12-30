@@ -77,7 +77,7 @@ export function HistoryModal({
               <p className="tabular mt-0.5 text-[18px] font-bold text-[#F4F7F2]">
                 {stats.totalVolume > 0
                   ? `${stats.totalVolume.toLocaleString()} ${weightUnit}`
-                  : '—'}
+                  : '0'}
               </p>
             </div>
             <div className="flex-1 pl-3">

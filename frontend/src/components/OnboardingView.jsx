@@ -78,7 +78,7 @@ export function OnboardingView({
     }
   }
 
-  // Step 1: Name, Goal, Days per Week, Beginner Status (no equipment question — full gym)
+  // Step 1: Name, Goal, Days per Week, Beginner Status (no equipment question, full gym)
   if (step === 1) {
     return (
       <div className="flex h-full flex-col justify-between px-5 pt-6 pb-6">

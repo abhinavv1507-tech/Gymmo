@@ -91,7 +91,7 @@ export function PetView({
     }, 980);
   }
 
-  // Emotional bonding ONLY — explicitly does NOT change XP, stats, or coins.
+  // Emotional bonding ONLY. Explicitly does NOT change XP, stats, or coins.
   function handlePetMe() {
     if (isSad && onCheerUp) onCheerUp();
     clearFrameTimers();

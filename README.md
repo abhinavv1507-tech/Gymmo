@@ -71,6 +71,6 @@ npm.cmd run dev
   - `Lv 10+`: `680 + (level - 10) × 110`
 
 ## Open-source exercise dataset credits
-1. `hasaneyldrm/exercises-dataset` — primary looping GIF dataset
-2. `ExerciseDB Open v1` (`oss.exercisedb.dev`) — keyless secondary GIFs
-3. `yuhonas/free-exercise-db` — fallback dual-frame photography (`800ms` cycle)
+1. `hasaneyldrm/exercises-dataset`: primary looping GIF dataset
+2. `ExerciseDB Open v1` (`oss.exercisedb.dev`): keyless secondary GIFs
+3. `yuhonas/free-exercise-db`: fallback dual-frame photography (`800ms` cycle)

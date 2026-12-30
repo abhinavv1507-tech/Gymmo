@@ -83,7 +83,7 @@ body,
   }
 }
 
-/* Surface Card — subtle gradient, crisp hairline, no shadows or glowing edges */
+/* Surface Card: subtle gradient, crisp hairline, no shadows or glowing edges */
 .gymmo-card {
   background: linear-gradient(180deg, #0E1410 0%, #151F16 100%);
   border: 1px solid rgba(255, 255, 255, 0.09);

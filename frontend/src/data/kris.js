@@ -509,7 +509,7 @@ export function createWelcomeMessage(user) {
   return {
     id: 'kris-welcome',
     role: 'kris',
-    text: `Hey ${name}. I'm Kris — I keep things simple since you're ${goalLabel} and ${levelText}. Pick a shortcut below or ask for any muscle group.`,
+    text: `Hey ${name}. I'm Kris. I keep things simple since you're ${goalLabel} and ${levelText}. Pick a shortcut below or ask for any muscle group.`,
     timestamp: Date.now(),
   };
 }
@@ -536,7 +536,7 @@ export function generateKrisReply(input, user, activeExercises = []) {
 
   if (q.includes('pain') || q.includes('hurt') || q.includes('ache') || q.includes('injury')) {
     return {
-      text: `Take care of that first, ${name} — never push through sharp or joint pain, and check with a doctor or PT if it sticks around. If it's just mild soreness, here is a gentler, lower-volume version of today you can stop anytime.`,
+      text: `Take care of that first, ${name}. Never push through sharp or joint pain, and check with a doctor or PT if it sticks around. If it's just mild soreness, here is a gentler, lower-volume version of today you can stop anytime.`,
       planTitle: 'Gentle low-load session',
       planMinutes: 10,
       planItems: [
@@ -587,7 +587,7 @@ export function generateKrisReply(input, user, activeExercises = []) {
   ) {
     const items = makeLighterFromActive(3);
     return {
-      text: `Got it, ${name} — I trimmed your day down to ${items.length} lighter sets with extra rest. Keep it easy and stop with reps in the tank.`,
+      text: `Got it, ${name}. I trimmed your day down to ${items.length} lighter sets with extra rest. Keep it easy and stop with reps in the tank.`,
       planTitle: 'Lighter session today',
       planMinutes: items.length * 4,
       planItems: items,
@@ -616,7 +616,7 @@ export function generateKrisReply(input, user, activeExercises = []) {
   ) {
     const p = PLANS.quick15;
     return {
-      text: `10 to 15 minutes is enough. No equipment needed for this one, ${name} — just move through each set at a calm pace and rest when you need to.`,
+      text: `10 to 15 minutes is enough. No equipment needed for this one, ${name}. Just move through each set at a calm pace and rest when you need to.`,
       planTitle: p.title,
       planMinutes: p.minutes,
       planItems: p.items,
@@ -693,20 +693,20 @@ export function generateKrisReply(input, user, activeExercises = []) {
     q.includes('dinner')
   ) {
     return {
-      text: `Keep it simple, ${name}. Before moving, something light like a banana, toast with peanut butter, or a small bowl of yogurt works well. Afterward, eat your normal meal with a steady mix of protein, carbs, and water—no need to track calories or follow strict rules.`,
+      text: `Keep it simple, ${name}. Before moving, something light like a banana, toast with peanut butter, or a small bowl of yogurt works well. Afterward, eat your normal meal with a steady mix of protein, carbs, and water. No need to track calories or follow strict rules.`,
     };
   }
 
   if (q.includes('diet') || q.includes('calories') || q.includes('pain') || q.includes('injury') || q.includes('hurt')) {
     return {
-      text: "I only plan safe, general workouts — I can't give medical advice or strict diets. For ongoing pain or injuries, check with a doctor or physical therapist. For food, regular balanced meals and plenty of water go a long way.",
+      text: "I only plan safe, general workouts. I can't give medical advice or strict diets. For ongoing pain or injuries, check with a doctor or physical therapist. For food, regular balanced meals and plenty of water go a long way.",
     };
   }
 
   if (q.includes('tired') || q.includes('low energy') || q.includes('exhausted') || q.includes('sore')) {
     const p = PLANS.restart;
     return {
-      text: `Low energy days happen, ${name}. You do not need to skip everything or push hard—here is a gentler 9-minute session just to keep the habit alive.`,
+      text: `Low energy days happen, ${name}. You do not need to skip everything or push hard. Here is a gentler 9-minute session just to keep the habit alive.`,
       planTitle: p.title,
       planMinutes: p.minutes,
       planItems: p.items,

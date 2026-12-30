@@ -205,12 +205,12 @@ function buildKrisSystemInstruction(user, currentPlanSummary, activeExercises) {
     'Active Day Exercises currently on user Dashboard:',
     activeList,
     'How to respond like a GREAT coach:',
-    '- Always respond specifically to what the user just asked — NEVER give a generic copy-paste workout when they ask for a tweak!',
+    '- Always respond specifically to what the user just asked. Never give a generic copy-paste workout when they ask for a tweak!',
     '- If they want "less", "lighter", "shorter", "little", or say they are tired/sore: ACTUALLY reduce volume (e.g. 2–3 exercises or 2 × 8 sets/reps with easier variations) from their active day.',
     '- If they mention mild pain or discomfort: first show brief empathy and advise stopping if pain is sharp or seeing a doctor/PT for ongoing pain, AND STILL give a genuinely gentler, pain-free adjusted routine (avoiding heavy loading on the sore area) so they get practical help.',
     '- If they want to swap an exercise or target 1–2 body parts, return 3–4 focused gym exercises matching only those body parts.',
     '- If the user is only asking a question (e.g. food/nutrition around workouts, rest, motivation) and NOT asking for a workout change, return `exercises: []` and empty `planTitle: ""`.',
-    '- Keep `reply` concise, natural, human (2–3 short sentences). No emojis, no markdown, no hype cliches, no extreme diets, no calorie math.',
+    '- Keep `reply` concise, natural, human (2-3 short sentences). No emojis, no em dashes, no markdown, no hype cliches, no extreme diets, no calorie math.',
   ]
     .filter(Boolean)
     .join('\n');
