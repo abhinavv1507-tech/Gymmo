@@ -5,7 +5,17 @@ import { QUICK_CHIPS } from '../data/kris.js';
 
 export function KrisView({ user, messages, sending, onSendMessage, onApplyPlan }) {
   const [draft, setDraft] = useState('');
+  const [slowWait, setSlowWait] = useState(false);
   const endRef = useRef(null);
+
+  useEffect(() => {
+    if (!sending) {
+      setSlowWait(false);
+      return;
+    }
+    const id = window.setTimeout(() => setSlowWait(true), 4000);
+    return () => window.clearTimeout(id);
+  }, [sending]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -147,7 +157,9 @@ export function KrisView({ user, messages, sending, onSendMessage, onApplyPlan }
         {sending && (
           <div className="flex items-center gap-2 text-[13px] text-[#A4AEA5]">
             <Loader2 size={14} strokeWidth={2} className="animate-spin text-[#B7FF00]" />
-            <span>Kris is thinking...</span>
+            <span>
+              {slowWait ? 'Waking up Kris (first reply can take ~25s)...' : 'Kris is thinking...'}
+            </span>
           </div>
         )}
         <div ref={endRef} className="h-2" />

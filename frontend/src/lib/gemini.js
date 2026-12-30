@@ -564,7 +564,7 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
   };
 }
 
-async function fetchJsonWithRetry(url, options, retries = 1) {
+async function fetchJsonWithRetry(url, options, retries = 2) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
@@ -574,11 +574,19 @@ async function fetchJsonWithRetry(url, options, retries = 1) {
     } catch (err) {
       lastErr = err;
       if (attempt < retries) {
-        await new Promise((resolve) => setTimeout(resolve, 1400));
+        await new Promise((resolve) => setTimeout(resolve, 1800 * (attempt + 1)));
       }
     }
   }
   throw lastErr;
+}
+
+export function warmupBackend() {
+  try {
+    fetch(`${getApiBaseUrl()}/api/health`).catch(() => {});
+  } catch {
+    // Ignore warmup failures
+  }
 }
 
 export async function generateWeeklyPlanWithGemini(user, daysPerWeek) {

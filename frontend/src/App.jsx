@@ -10,7 +10,11 @@ import {
   saveState,
 } from './lib/storage.js';
 import { createWelcomeMessage } from './data/kris.js';
-import { chatWithKrisGemini, generateWeeklyPlanWithGemini } from './lib/gemini.js';
+import {
+  chatWithKrisGemini,
+  generateWeeklyPlanWithGemini,
+  warmupBackend,
+} from './lib/gemini.js';
 import { BUILTIN_EXERCISES, findExerciseMatch, loadExerciseDataset } from './data/exercises.js';
 import {
   DEFAULT_EQUIPPED_MOVES,
@@ -63,6 +67,12 @@ export default function App() {
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // Wake up Render free-tier backend immediately on app open so Gemini is warm
+  // before the user finishes onboarding or messages Kris.
+  useEffect(() => {
+    warmupBackend();
+  }, []);
 
   // Proportionally scale the 420x860 phone frame on desktop/laptop viewports
   // so 100% browser zoom shows the full phone silhouette without clipping.
