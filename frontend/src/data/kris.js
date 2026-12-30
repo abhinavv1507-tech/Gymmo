@@ -514,9 +514,85 @@ export function createWelcomeMessage(user) {
   };
 }
 
-export function generateKrisReply(input, user) {
+export function generateKrisReply(input, user, activeExercises = []) {
   const q = input.toLowerCase().trim();
   const name = (user.name || '').trim() || 'there';
+
+  // Helper: scale down the user's ACTUAL active day plan instead of spitting out a canned template
+  function makeLighterFromActive(targetCount = 3) {
+    if (Array.isArray(activeExercises) && activeExercises.length > 0) {
+      return activeExercises.slice(0, targetCount).map((item) => ({
+        name: item.name,
+        setsReps: String(item.setsReps || '3 × 10').replace(/^4\s*×/, '2 ×').replace(/^3\s*×/, '2 ×'),
+        restTime: '75s rest',
+        restSeconds: 75,
+        muscle: item.muscle || 'Full Body',
+        equipment: item.equipment || 'Dumbbell',
+        estimatedMinutes: 4,
+      }));
+    }
+    return PLANS.restart.items.slice(0, targetCount);
+  }
+
+  if (q.includes('pain') || q.includes('hurt') || q.includes('ache') || q.includes('injury')) {
+    return {
+      text: `Take care of that first, ${name} — never push through sharp or joint pain, and check with a doctor or PT if it sticks around. If it's just mild soreness, here is a gentler, lower-volume version of today you can stop anytime.`,
+      planTitle: 'Gentle low-load session',
+      planMinutes: 10,
+      planItems: [
+        {
+          name: 'Incline Treadmill Walk',
+          setsReps: '1 × 8 min',
+          restTime: 'Easy pace',
+          restSeconds: 45,
+          muscle: 'Full Body',
+          equipment: 'Machine',
+          estimatedMinutes: 8,
+        },
+        {
+          name: 'Dead Bug',
+          setsReps: '2 × 6 each',
+          restTime: '60s rest',
+          restSeconds: 60,
+          muscle: 'Core',
+          equipment: 'Bodyweight',
+          estimatedMinutes: 3,
+        },
+        {
+          name: 'Bird Dog',
+          setsReps: '2 × 6 each',
+          restTime: '60s rest',
+          restSeconds: 60,
+          muscle: 'Core',
+          equipment: 'Bodyweight',
+          estimatedMinutes: 3,
+        },
+      ],
+    };
+  }
+
+  if (
+    q.includes('little') ||
+    q.includes('less') ||
+    q.includes('lighter') ||
+    q.includes('easier') ||
+    q.includes('light') ||
+    q.includes('smaller') ||
+    q.includes('fewer') ||
+    q.includes('reduce') ||
+    q.includes('tired') ||
+    q.includes('low energy') ||
+    q.includes('exhausted') ||
+    q.includes('sore')
+  ) {
+    const items = makeLighterFromActive(3);
+    return {
+      text: `Got it, ${name} — I trimmed your day down to ${items.length} lighter sets with extra rest. Keep it easy and stop with reps in the tank.`,
+      planTitle: 'Lighter session today',
+      planMinutes: items.length * 4,
+      planItems: items,
+    };
+  }
 
   if (q.includes('missed') || q.includes('restart') || q.includes('skipped') || q.includes('break')) {
     const p = PLANS.restart;

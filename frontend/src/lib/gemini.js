@@ -23,258 +23,552 @@ export async function checkBackendHealth() {
   }
 }
 
-function buildLocalCommitmentPlan(user, timeCommitment, equipment) {
-  const name = (user.name || '').trim() || 'friend';
-  const targetMinutes =
-    timeCommitment === '10 mins'
-      ? 10
-      : timeCommitment === '20 mins'
-        ? 19
-        : timeCommitment === '30 mins'
-          ? 28
-          : 42;
-
-  const isHome = equipment === 'No Equipment (Home)';
-  const isDumbbells = equipment === 'Dumbbells';
-  const sets = timeCommitment === '10 mins' ? 2 : timeCommitment === '45+ mins' ? 4 : 3;
-
-  let exercises;
-  let planTitle;
-
-  if (isHome) {
-    planTitle = timeCommitment === '10 mins' ? 'Quick home reset' : 'Home bodyweight flow';
-    exercises = [
-      {
-        name: 'Bodyweight Squat',
-        setsReps: `${sets} × ${user.isBeginner ? '10' : '14'}`,
-        restTime: '45s rest',
-        muscle: 'Legs',
-        equipment: 'Bodyweight',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.25)),
-        secondaryMuscles: ['Glutes'],
-        instructions: [
-          'Stand with feet shoulder-width apart and heels flat.',
-          'Sit hips back and down at a calm pace.',
-          'Press evenly through both feet to stand tall.',
-        ],
-      },
-      {
-        name: user.isBeginner ? 'Incline Push-Up' : 'Push-Up',
-        setsReps: `${sets} × ${user.isBeginner ? '8' : '12'}`,
-        restTime: '60s rest',
-        muscle: 'Chest',
-        equipment: 'Bodyweight',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.25)),
-        secondaryMuscles: ['Triceps', 'Shoulders'],
-        instructions: [
-          'Place hands slightly wider than shoulders on a sturdy surface or floor.',
-          'Keep a straight line from shoulders through heels.',
-          'Lower slowly and press smoothly back up.',
-        ],
-      },
-      {
-        name: 'Glute Bridge',
-        setsReps: `${sets} × 12`,
-        restTime: '45s rest',
-        muscle: 'Legs',
-        equipment: 'Bodyweight',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.25)),
-        secondaryMuscles: ['Hamstrings', 'Lower Back'],
-        instructions: [
-          'Lie on your back with knees bent and feet flat.',
-          'Lift hips through your heels until torso is straight.',
-          'Pause for a beat, then lower with control.',
-        ],
-      },
-      {
-        name: user.isBeginner ? 'Dead Bug' : 'Plank',
-        setsReps: user.isBeginner ? '2 × 8 each' : `${sets} × 35 sec`,
-        restTime: '45s rest',
-        muscle: 'Core',
-        equipment: 'Bodyweight',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.25)),
-        secondaryMuscles: ['Hip Flexors'],
-        instructions: user.isBeginner
-          ? [
-              'Keep lower back softly pressed into the floor.',
-              'Extend opposite arm and leg out slowly.',
-              'Return to center before switching sides.',
-            ]
-          : [
-              'Set forearms beneath shoulders with hips level.',
-              'Breathe calmly and keep your neck relaxed.',
-            ],
-      },
-    ];
-  } else if (isDumbbells) {
-    planTitle = user.goal === 'build_muscle' ? 'Dumbbell strength' : 'Dumbbell full-body';
-    exercises = [
-      {
-        name: 'Goblet Squat',
-        setsReps: `${sets} × 10`,
-        restTime: '60s rest',
-        muscle: 'Legs',
-        equipment: 'Dumbbell',
-        estimatedMinutes: Math.max(3, Math.round(targetMinutes * 0.24)),
-        secondaryMuscles: ['Glutes', 'Core'],
-        instructions: [
-          'Cup one dumbbell close against your chest with both palms.',
-          'Lower hips comfortably between knees with chest tall.',
-          'Drive through your whole foot to stand back up.',
-        ],
-      },
-      {
-        name: 'Dumbbell Bench Press',
-        setsReps: `${sets} × 10`,
-        restTime: '60s rest',
-        muscle: 'Chest',
-        equipment: 'Dumbbell',
-        estimatedMinutes: Math.max(3, Math.round(targetMinutes * 0.24)),
-        secondaryMuscles: ['Triceps', 'Shoulders'],
-        instructions: [
-          'Lie flat with dumbbells held comfortably above chest.',
-          'Lower elbows gently to about 45 degrees from ribs.',
-          'Press smoothly back up without rushing.',
-        ],
-      },
-      {
-        name: 'Single-Arm Dumbbell Row',
-        setsReps: `${sets} × 10 each`,
-        restTime: '60s rest',
-        muscle: 'Back',
-        equipment: 'Dumbbell',
-        estimatedMinutes: Math.max(3, Math.round(targetMinutes * 0.24)),
-        secondaryMuscles: ['Biceps', 'Rear Delts'],
-        instructions: [
-          'Rest one hand and knee on a bench, keeping back flat.',
-          'Pull the dumbbell toward your hip with elbow close.',
-          'Lower with full control before switching sides.',
-        ],
-      },
-      {
-        name: 'Romanian Deadlift',
-        setsReps: `${sets} × 10`,
-        restTime: '60s rest',
-        muscle: 'Legs',
-        equipment: 'Dumbbell',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.28)),
-        secondaryMuscles: ['Glutes', 'Lower Back'],
-        instructions: [
-          'Keep dumbbells close along your thighs with knees softly unlocked.',
-          'Push hips straight back until you feel a hamstring stretch.',
-          'Stand tall by bringing hips forward smoothly.',
-        ],
-      },
-    ];
-  } else {
-    planTitle = user.isBeginner ? 'Beginner gym start' : 'Full gym session';
-    exercises = [
-      {
-        name: user.isBeginner ? 'Goblet Squat' : 'Barbell Back Squat',
-        setsReps: `${sets} × ${user.isBeginner ? '10' : '8'}`,
-        restTime: '90s rest',
-        muscle: 'Legs',
-        equipment: user.isBeginner ? 'Dumbbell' : 'Barbell',
-        estimatedMinutes: Math.max(4, Math.round(targetMinutes * 0.25)),
-        secondaryMuscles: ['Glutes', 'Core'],
-        instructions: [
-          'Set feet about shoulder-width apart and brace your midsection.',
-          'Lower under steady control while heels stay flat.',
-          'Press through mid-foot to stand back up.',
-        ],
-      },
-      {
-        name: 'Dumbbell Bench Press',
-        setsReps: `${sets} × 10`,
-        restTime: '75s rest',
-        muscle: 'Chest',
-        equipment: 'Dumbbell',
-        estimatedMinutes: Math.max(3, Math.round(targetMinutes * 0.22)),
-        secondaryMuscles: ['Triceps', 'Shoulders'],
-        instructions: [
-          'Keep feet planted and shoulder blades resting on the bench.',
-          'Lower dumbbells smoothly until elbows dip below torso.',
-          'Press up cleanly without banging weights together.',
-        ],
-      },
-      {
-        name: 'Lat Pulldown',
-        setsReps: `${sets} × 10`,
-        restTime: '60s rest',
-        muscle: 'Back',
-        equipment: 'Cable',
-        estimatedMinutes: Math.max(3, Math.round(targetMinutes * 0.22)),
-        secondaryMuscles: ['Biceps'],
-        instructions: [
-          'Hold the bar slightly wider than shoulders.',
-          'Pull elbows down toward your sides until bar reaches upper chest.',
-          'Control the bar back up to a comfortable stretch.',
-        ],
-      },
-      {
-        name: 'Plank',
-        setsReps: `2 × ${user.isBeginner ? '30' : '45'} sec`,
-        restTime: '45s rest',
-        muscle: 'Core',
-        equipment: 'Bodyweight',
-        estimatedMinutes: Math.max(2, Math.round(targetMinutes * 0.16)),
-        secondaryMuscles: ['Shoulders'],
-        instructions: [
-          'Forearms stacked beneath shoulders, hips level.',
-          'Breathe steadily through the hold.',
-        ],
-      },
-    ];
-  }
-
-  if (timeCommitment === '10 mins') {
-    exercises = exercises.slice(0, 3);
-  } else if (timeCommitment === '45+ mins') {
-    exercises.push({
-      name: 'Dumbbell Bicep Curl',
-      setsReps: '3 × 12',
-      restTime: '45s rest',
-      muscle: 'Arms',
-      equipment: isHome ? 'Bodyweight' : 'Dumbbell',
-      estimatedMinutes: 5,
-      secondaryMuscles: ['Forearms'],
-      instructions: [
-        'Keep elbows gently near your ribs.',
-        'Lift smoothly and lower all the way down.',
-      ],
-    });
-  }
-
-  const totalMin = exercises.reduce((sum, e) => sum + e.estimatedMinutes, 0);
-
+function ex(name, setsReps, restSeconds, muscle, equipment, estimatedMinutes, secondaryMuscles, instructions) {
   return {
-    planTitle,
-    planMinutes: totalMin,
-    introMessage: `Built a ${totalMin}-minute ${equipment.toLowerCase()} plan for you, ${name}. Start light and focus on steady reps.`,
-    exercises,
-    source: 'local',
+    name,
+    setsReps,
+    restTime: `${restSeconds}s rest`,
+    restSeconds,
+    muscle,
+    equipment,
+    estimatedMinutes,
+    secondaryMuscles,
+    instructions,
   };
 }
 
-export async function generateDailyPlanWithGemini(user, timeCommitment, equipment) {
+// Strict 1–2 body-part local fallback gym splits (4 focused exercises per day)
+function buildLocalWeeklyPlan(user, daysPerWeek) {
+  const safeDays = Math.min(6, Math.max(3, Number(daysPerWeek || 4)));
+  const sets = user.isBeginner ? 3 : 4;
+  const name = (user.name || '').trim() || 'friend';
+
+  const chestAndTriceps = {
+    focus: 'Chest & Triceps',
+    muscleGroups: ['Chest', 'Triceps'],
+    exercises: [
+      ex(
+        'Dumbbell Bench Press',
+        `${sets} × 10`,
+        75,
+        'Chest',
+        'Dumbbell',
+        8,
+        ['Triceps', 'Shoulders'],
+        [
+          'Keep shoulder blades gently down on the bench.',
+          'Lower dumbbells smoothly until elbows dip slightly below your chest.',
+          'Press up cleanly without banging weights together.',
+        ],
+      ),
+      ex(
+        'Incline Dumbbell Press',
+        '3 × 10',
+        60,
+        'Chest',
+        'Dumbbell',
+        7,
+        ['Shoulders', 'Triceps'],
+        ['Set bench to about 30 degrees, lower with control, press smoothly up.'],
+      ),
+      ex(
+        'Cable Chest Fly',
+        '3 × 12',
+        60,
+        'Chest',
+        'Cable',
+        6,
+        ['Front Delts'],
+        ['Keep a soft bend in elbows and bring hands together smoothly in front of chest.'],
+      ),
+      ex(
+        'Triceps Rope Pushdown',
+        '3 × 12',
+        45,
+        'Arms',
+        'Cable',
+        5,
+        ['Triceps'],
+        ['Pin elbows gently beside ribs and extend hands straight down.'],
+      ),
+    ],
+  };
+
+  const chestOnly = {
+    focus: 'Chest',
+    muscleGroups: ['Chest'],
+    exercises: [
+      ex(
+        user.isBeginner ? 'Dumbbell Bench Press' : 'Barbell Bench Press',
+        `${sets} × ${user.isBeginner ? '10' : '8'}`,
+        90,
+        'Chest',
+        user.isBeginner ? 'Dumbbell' : 'Barbell',
+        8,
+        ['Triceps', 'Front Delts'],
+        ['Keep feet flat, lower bar or dumbbells with calm control, press straight up.'],
+      ),
+      ex(
+        'Incline Dumbbell Press',
+        '3 × 10',
+        60,
+        'Chest',
+        'Dumbbell',
+        7,
+        ['Shoulders', 'Triceps'],
+        ['30-degree incline, lower slowly to upper chest.'],
+      ),
+      ex(
+        'Cable Chest Fly',
+        '3 × 12',
+        60,
+        'Chest',
+        'Cable',
+        6,
+        ['Front Delts'],
+        ['Soft elbows, gentle squeeze at the center.'],
+      ),
+      ex(
+        'Incline Push-Up',
+        '2 × 12',
+        45,
+        'Chest',
+        'Bodyweight',
+        4,
+        ['Triceps'],
+        ['Straight body line, controlled tempo to finish.'],
+      ),
+    ],
+  };
+
+  const backAndBiceps = {
+    focus: 'Back & Biceps',
+    muscleGroups: ['Back', 'Biceps'],
+    exercises: [
+      ex(
+        'Lat Pulldown',
+        `${sets} × 10`,
+        75,
+        'Back',
+        'Cable',
+        7,
+        ['Biceps', 'Upper Back'],
+        ['Grip just outside shoulders, pull elbows down toward your sides.'],
+      ),
+      ex(
+        'Seated Cable Row',
+        '3 × 10',
+        60,
+        'Back',
+        'Cable',
+        7,
+        ['Biceps', 'Rear Delts'],
+        ['Sit tall and pull handle to lower ribs without leaning far back.'],
+      ),
+      ex(
+        'Single-Arm Dumbbell Row',
+        '3 × 10 each',
+        60,
+        'Back',
+        'Dumbbell',
+        7,
+        ['Biceps'],
+        ['Keep back flat and drive dumbbell toward your hip bone.'],
+      ),
+      ex(
+        'Dumbbell Bicep Curl',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        5,
+        ['Forearms'],
+        ['Elbows stay quiet near ribs; lower all the way down slowly.'],
+      ),
+    ],
+  };
+
+  const backOnly = {
+    focus: 'Back',
+    muscleGroups: ['Back'],
+    exercises: [
+      ex(
+        'Lat Pulldown',
+        `${sets} × 10`,
+        75,
+        'Back',
+        'Cable',
+        7,
+        ['Biceps'],
+        ['Lead each rep by driving elbows down toward your ribs.'],
+      ),
+      ex(
+        'Seated Cable Row',
+        '3 × 10',
+        60,
+        'Back',
+        'Cable',
+        7,
+        ['Biceps', 'Upper Back'],
+        ['Squeeze shoulder blades together gently at the finish.'],
+      ),
+      ex(
+        'Single-Arm Dumbbell Row',
+        '3 × 10 each',
+        60,
+        'Back',
+        'Dumbbell',
+        7,
+        ['Lats'],
+        ['Brace cleanly on bench, full stretch at the bottom.'],
+      ),
+      ex(
+        'Face Pull',
+        '3 × 12',
+        45,
+        'Back',
+        'Cable',
+        5,
+        ['Rear Delts'],
+        ['Pull rope toward forehead with elbows high and relaxed neck.'],
+      ),
+    ],
+  };
+
+  const legsOnly = {
+    focus: 'Legs',
+    muscleGroups: ['Legs'],
+    exercises: [
+      ex(
+        user.isBeginner ? 'Goblet Squat' : 'Barbell Back Squat',
+        `${sets} × ${user.isBeginner ? '10' : '8'}`,
+        90,
+        'Legs',
+        user.isBeginner ? 'Dumbbell' : 'Barbell',
+        8,
+        ['Glutes', 'Core'],
+        ['Feet slightly wider than shoulders, heels flat, sit hips cleanly down.'],
+      ),
+      ex(
+        'Romanian Deadlift',
+        '3 × 10',
+        75,
+        'Legs',
+        'Dumbbell',
+        7,
+        ['Hamstrings', 'Glutes'],
+        ['Hinge hips back cleanly with weights close to your legs.'],
+      ),
+      ex(
+        'Leg Press',
+        '3 × 10',
+        75,
+        'Legs',
+        'Machine',
+        7,
+        ['Quads', 'Glutes'],
+        ['Lower until knees reach about 90 degrees, press smoothly without locking hard.'],
+      ),
+      ex(
+        'Calf Raise',
+        '3 × 15',
+        45,
+        'Legs',
+        'Machine',
+        5,
+        ['Calves'],
+        ['Pause briefly at top and lower gently all the way down.'],
+      ),
+    ],
+  };
+
+  const legsAndShoulders = {
+    focus: 'Legs & Shoulders',
+    muscleGroups: ['Legs', 'Shoulders'],
+    exercises: [
+      ex(
+        user.isBeginner ? 'Goblet Squat' : 'Barbell Back Squat',
+        `${sets} × 10`,
+        90,
+        'Legs',
+        user.isBeginner ? 'Dumbbell' : 'Barbell',
+        8,
+        ['Glutes', 'Core'],
+        ['Lower with control, heels planted, stand tall smoothly.'],
+      ),
+      ex(
+        'Romanian Deadlift',
+        '3 × 10',
+        75,
+        'Legs',
+        'Dumbbell',
+        7,
+        ['Hamstrings', 'Glutes'],
+        ['Flat back, hinge hips back until you feel a clean hamstring stretch.'],
+      ),
+      ex(
+        'Dumbbell Shoulder Press',
+        '3 × 10',
+        60,
+        'Arms',
+        'Dumbbell',
+        6,
+        ['Shoulders', 'Triceps'],
+        ['Press straight overhead without arching your lower back.'],
+      ),
+      ex(
+        'Lateral Raise',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        5,
+        ['Shoulders'],
+        ['Raise lightly out to sides to shoulder height, lower calmly.'],
+      ),
+    ],
+  };
+
+  const shouldersOnly = {
+    focus: 'Shoulders',
+    muscleGroups: ['Shoulders'],
+    exercises: [
+      ex(
+        'Dumbbell Shoulder Press',
+        `${sets} × 10`,
+        75,
+        'Arms',
+        'Dumbbell',
+        7,
+        ['Triceps'],
+        ['Keep core braced and press smoothly overhead.'],
+      ),
+      ex(
+        'Lateral Raise',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        5,
+        ['Side Delts'],
+        ['Soft elbows, lift to shoulder height without swinging.'],
+      ),
+      ex(
+        'Face Pull',
+        '3 × 12',
+        45,
+        'Back',
+        'Cable',
+        5,
+        ['Rear Delts'],
+        ['Pull rope evenly toward your forehead, elbows wide.'],
+      ),
+      ex(
+        'Dumbbell Front Raise',
+        '2 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        5,
+        ['Front Delts'],
+        ['Lift light dumbbells calmly to chest/shoulder height.'],
+      ),
+    ],
+  };
+
+  const shouldersAndCardio = {
+    focus: 'Shoulders & Cardio',
+    muscleGroups: ['Shoulders', 'Cardio'],
+    exercises: [
+      ex(
+        'Dumbbell Shoulder Press',
+        '3 × 10',
+        60,
+        'Arms',
+        'Dumbbell',
+        7,
+        ['Triceps'],
+        ['Press smoothly overhead with calm breathing.'],
+      ),
+      ex(
+        'Lateral Raise',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        5,
+        ['Side Delts'],
+        ['Control both the lift and lowering phase.'],
+      ),
+      ex(
+        'Face Pull',
+        '3 × 12',
+        45,
+        'Back',
+        'Cable',
+        5,
+        ['Rear Delts'],
+        ['Keep neck relaxed and elbows high.'],
+      ),
+      ex(
+        'Incline Treadmill Walk',
+        '1 × 15 min',
+        60,
+        'Full Body',
+        'Machine',
+        15,
+        ['Cardio'],
+        ['Steady brisk walk at a comfortable incline.'],
+      ),
+    ],
+  };
+
+  const bicepsAndTriceps = {
+    focus: 'Biceps & Triceps',
+    muscleGroups: ['Biceps', 'Triceps'],
+    exercises: [
+      ex(
+        'Dumbbell Bicep Curl',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        6,
+        ['Forearms'],
+        ['Keep elbows steady beside your ribs.'],
+      ),
+      ex(
+        'Hammer Curl',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        6,
+        ['Biceps', 'Forearms'],
+        ['Neutral palms facing inward, lower with calm control.'],
+      ),
+      ex(
+        'Triceps Rope Pushdown',
+        '3 × 12',
+        45,
+        'Arms',
+        'Cable',
+        6,
+        ['Triceps'],
+        ['Extend forearms smoothly down and control the return.'],
+      ),
+      ex(
+        'Dumbbell Triceps Extension',
+        '3 × 12',
+        45,
+        'Arms',
+        'Dumbbell',
+        6,
+        ['Triceps'],
+        ['Hold one dumbbell overhead and bend only at the elbows.'],
+      ),
+    ],
+  };
+
+  const cardioAndCore = {
+    focus: 'Cardio & Core',
+    muscleGroups: ['Cardio', 'Core'],
+    exercises: [
+      ex(
+        'Incline Treadmill Walk',
+        '1 × 15 min',
+        60,
+        'Full Body',
+        'Machine',
+        15,
+        ['Cardio'],
+        ['Steady pace where speaking short sentences feels comfortable.'],
+      ),
+      ex(
+        'Stationary Bike',
+        '1 × 10 min',
+        60,
+        'Full Body',
+        'Machine',
+        10,
+        ['Cardio', 'Legs'],
+        ['Light to moderate resistance, relaxed shoulders.'],
+      ),
+      ex(
+        'Plank',
+        '3 × 35 sec',
+        45,
+        'Core',
+        'Bodyweight',
+        4,
+        ['Shoulders'],
+        ['Hips level, steady calm breathing.'],
+      ),
+      ex(
+        'Dead Bug',
+        '3 × 8 each',
+        45,
+        'Core',
+        'Bodyweight',
+        4,
+        ['Hip Flexors'],
+        ['Keep your lower back softly resting on the mat.'],
+      ),
+    ],
+  };
+
+  let templates;
+  if (safeDays === 3) {
+    templates = [chestAndTriceps, backAndBiceps, legsAndShoulders];
+  } else if (safeDays === 4) {
+    templates = [chestAndTriceps, backAndBiceps, legsOnly, shouldersAndCardio];
+  } else if (safeDays === 5) {
+    templates = [chestAndTriceps, backAndBiceps, legsOnly, shouldersOnly, cardioAndCore];
+  } else {
+    templates = [chestOnly, backOnly, legsOnly, shouldersOnly, bicepsAndTriceps, cardioAndCore];
+  }
+
+  return {
+    planName: `${safeDays}-day gym split`,
+    overview: `Built a focused ${safeDays}-day gym split for ${name} targeting 1–2 body parts each day.`,
+    days: templates.map((t, idx) => ({
+      dayNumber: idx + 1,
+      dayLabel: `Day ${idx + 1}`,
+      focus: t.focus,
+      muscleGroups: t.muscleGroups,
+      estimatedMinutes: t.exercises.reduce((s, e) => s + e.estimatedMinutes, 0),
+      exercises: t.exercises,
+    })),
+    source: 'local',
+    model: 'local',
+  };
+}
+
+export async function generateWeeklyPlanWithGemini(user, daysPerWeek) {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/kris/plan`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/kris/weekly-plan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user, timeCommitment, equipment }),
+      body: JSON.stringify({ user, daysPerWeek }),
     });
     if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data.exercises) || data.exercises.length === 0) {
-      throw new Error('Invalid plan response');
+    if (!Array.isArray(data.days) || data.days.length === 0) {
+      throw new Error('Invalid weekly plan response');
     }
     return { ...data, source: 'gemini' };
   } catch {
-    return buildLocalCommitmentPlan(user, timeCommitment, equipment);
+    return buildLocalWeeklyPlan(user, daysPerWeek);
   }
 }
 
-export async function chatWithKrisGemini(history, userMessage, user, currentPlanTitle) {
+export async function chatWithKrisGemini(
+  history,
+  userMessage,
+  user,
+  currentPlanTitle,
+  activeExercises = [],
+) {
   try {
     const res = await fetch(`${getApiBaseUrl()}/api/kris/chat`, {
       method: 'POST',
@@ -284,6 +578,12 @@ export async function chatWithKrisGemini(history, userMessage, user, currentPlan
         message: userMessage,
         user,
         currentPlanTitle,
+        activeExercises: (activeExercises || []).map((e) => ({
+          name: e.name,
+          setsReps: e.setsReps,
+          muscle: e.muscle,
+          restTime: e.restTime || '60s rest',
+        })),
       }),
     });
     if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
@@ -291,7 +591,7 @@ export async function chatWithKrisGemini(history, userMessage, user, currentPlan
     if (!data.text) throw new Error('Invalid chat response');
     return { ...data, source: 'gemini' };
   } catch {
-    const local = generateKrisReply(userMessage, user);
+    const local = generateKrisReply(userMessage, user, activeExercises);
     return { ...local, source: 'local' };
   }
 }

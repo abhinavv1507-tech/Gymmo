@@ -2,27 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, Loader2 } from 'lucide-react';
 import { GOAL_META } from '../lib/storage.js';
 import { QUICK_CHIPS } from '../data/kris.js';
-import { checkBackendHealth } from '../lib/gemini.js';
 
 export function KrisView({ user, messages, sending, onSendMessage, onApplyPlan }) {
   const [draft, setDraft] = useState('');
-  const [modelStatus, setModelStatus] = useState('Local guide');
   const endRef = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    checkBackendHealth().then((status) => {
-      if (!active) return;
-      if (status.geminiConfigured) {
-        setModelStatus(status.model || 'gemini-3.5-flash-lite');
-      } else {
-        setModelStatus('Local guide');
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -38,21 +21,24 @@ export function KrisView({ user, messages, sending, onSendMessage, onApplyPlan }
 
   const levelDesc = user.isBeginner ? 'beginner' : 'experienced';
   const goalDesc = GOAL_META[user.goal]?.krisHint || 'building consistency';
-  const setupSummary = [user.timeCommitment, user.equipment].filter(Boolean).join(' · ');
+  const setupSummary = user.daysPerWeek ? `${user.daysPerWeek} days/wk` : 'Gym split';
 
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pt-5 pb-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-[32px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
-            Kris
-          </h1>
-          <span className="text-[11px] font-medium text-[#A4AEA5]">{modelStatus}</span>
+        <div className="flex items-center gap-3">
+          <div className="pet-sprite-wrap h-10 w-10 shrink-0 rounded-full bg-[#050706]/60">
+            <img src="/kris-coach.jpg" alt="Kris coach" className="pet-sprite-img" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-bold leading-[1.04] tracking-[-0.03em] text-[#F4F7F2]">
+              Kris
+            </h1>
+            <p className="mt-0.5 truncate text-[11px] text-[#A4AEA5]">
+              {levelDesc} · {goalDesc} · {setupSummary}
+            </p>
+          </div>
         </div>
-        <p className="mt-1 text-[12px] text-[#A4AEA5]">
-          Knows you're a {levelDesc} {goalDesc}
-          {setupSummary ? ` · ${setupSummary}` : ''}.
-        </p>
 
         <div className="h-scroll -mx-5 mt-3.5 flex gap-2 px-5 pb-1">
           {QUICK_CHIPS.map((chip) => (
@@ -83,9 +69,16 @@ export function KrisView({ user, messages, sending, onSendMessage, onApplyPlan }
 
           return (
             <div key={msg.id} className="flex flex-col items-start">
-              <span className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
-                Kris
-              </span>
+              <div className="mb-1.5 flex items-center gap-2">
+                <span className="text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+                  Kris
+                </span>
+                {msg.poweredBy === 'local' && (
+                  <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[9.5px] font-medium text-[#A4AEA5]">
+                    offline fallback
+                  </span>
+                )}
+              </div>
               <p className="max-w-[94%] text-[14px] leading-[1.5] text-[#F4F7F2]/92">
                 {msg.text}
               </p>

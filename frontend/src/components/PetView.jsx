@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, ShoppingBag, PackageCheck } from 'lucide-react';
+import { Heart, ShoppingBag, PackageCheck, Swords } from 'lucide-react';
 import {
   STAGE_NAMES,
   getEvolutionStage,
@@ -8,9 +8,28 @@ import {
   xpRequiredForNextLevel,
 } from '../lib/storage.js';
 import { STORE_ITEMS, getStoreItem } from '../data/store.js';
+import { MoveShopSection } from './MoveShopSection.jsx';
 
-export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
-  const [subTab, setSubTab] = useState('store');
+const FOOD_GROUPS = [
+  { key: 'hp', title: 'HP Foods' },
+  { key: 'agility', title: 'Agility Foods' },
+  { key: 'power', title: 'Power Foods' },
+];
+
+export function PetView({
+  user,
+  pet,
+  inventory,
+  unlockedMoves,
+  equippedMoves,
+  initialSubTab = 'store',
+  onBuyItem,
+  onUseItem,
+  onBuyMove,
+  onEquipMove,
+  onCheerUp,
+}) {
+  const [subTab, setSubTab] = useState(initialSubTab);
   const [petAnim, setPetAnim] = useState('');
   const [moodNote, setMoodNote] = useState(null);
   const [floaters, setFloaters] = useState([]);
@@ -18,10 +37,13 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
 
   const stage = getEvolutionStage(pet.level);
   const stageName = STAGE_NAMES[stage] || 'Companion';
+  const isSad = Boolean(user?.sadActive);
+  const missedDays = Number(user?.missedDays) || 0;
   const nextEvoLevel = getNextEvolutionLevel(pet.level);
   const xpNeeded = xpRequiredForNextLevel(pet.level);
   const xpPct = Math.min(100, Math.round((pet.xp / Math.max(1, xpNeeded)) * 100));
   const totalInvCount = inventory.reduce((sum, i) => sum + i.quantity, 0);
+  const coins = pet.coins ?? pet.points ?? 0;
 
   function pushFloater(label, isHeart = false) {
     const id = Date.now() + Math.random();
@@ -31,16 +53,19 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
     }, 980);
   }
 
-  // Emotional bonding ONLY — explicitly does NOT change XP, stats, or points.
+  // Emotional bonding ONLY — explicitly does NOT change XP, stats, or coins.
   function handlePetMe() {
+    if (isSad && onCheerUp) onCheerUp();
     setPetAnim('');
     window.requestAnimationFrame(() => setPetAnim('anim-pet-purr'));
     pushFloater('', true);
-    const purrs = [
-      `${pet.name} leans into your hand and purrs.`,
-      `${pet.name} blinks slowly. Happy to see you.`,
-      'Soft purring. No stats added — just bonding.',
-    ];
+    const purrs = isSad
+      ? [`${pet.name} perks up! Glad you're back.`]
+      : [
+          `${pet.name} leans into your hand and purrs.`,
+          `${pet.name} blinks slowly. Happy to see you.`,
+          'Soft purring. No stats or coins added — just bonding.',
+        ];
     setMoodNote(purrs[Math.floor(Math.random() * purrs.length)]);
   }
 
@@ -51,13 +76,14 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
       setPetAnim(result.evolved ? 'anim-evolve-pulse' : 'anim-feed-bounce'),
     );
 
-    const boosts = [`+${item.xpGain} XP`];
+    const boosts = [];
     if (item.statBoost.hp) boosts.push(`+${item.statBoost.hp} HP`);
-    if (item.statBoost.speed) boosts.push(`+${item.statBoost.speed} SPD`);
+    if (item.statBoost.agility) boosts.push(`+${item.statBoost.agility} AGI`);
     if (item.statBoost.power) boosts.push(`+${item.statBoost.power} PWR`);
+    if (item.xpGain) boosts.push(`+${item.xpGain} XP`);
     pushFloater(boosts.join(' · '));
     pushFloater('', true);
-    setMoodNote(`${pet.name} enjoyed the ${item.name}.`);
+    setMoodNote(`${pet.name} loved the ${item.name}.`);
 
     if (result.evolved) {
       setEvolveBanner({ stage: result.newStage, level: result.newLevel });
@@ -69,7 +95,7 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
       <div className="flex items-center justify-between">
         <span className="text-[12px] font-medium text-[#A4AEA5]">Companion</span>
         <span className="tabular rounded-full border border-white/[0.1] bg-[#0E1410] px-3 py-1 text-[12px] font-semibold text-[#B7FF00]">
-          {pet.points} pts
+          {coins} coins
         </span>
       </div>
 
@@ -78,16 +104,17 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
           {pet.name}
         </h1>
         <p className="tabular mt-1 text-[13px] text-[#A4AEA5]">
-          Level {pet.level} · {stageName} (Stage {stage} of 5)
+          Level {pet.level} · {stageName} (Stage {stage} of 5) · {pet.wins || 0}{' '}
+          {pet.wins === 1 ? 'win' : 'wins'}
         </p>
       </div>
 
       <div className="relative my-3 flex flex-col items-center">
-        <div className={`pet-sprite-wrap h-56 w-56 ${petAnim}`}>
+        <div className={`pet-sprite-wrap h-52 w-52 ${petAnim}`}>
           <img
-            src={getPetSpritePath(pet.level)}
-            alt={`${pet.name} stage ${stage} ${stageName}`}
-            className="pet-sprite-img"
+            src={getPetSpritePath(pet.level, isSad)}
+            alt={isSad ? `${pet.name} missed you` : `${pet.name} stage ${stage} ${stageName}`}
+            className="pet-sprite-img scale-[1.2]"
           />
         </div>
 
@@ -115,7 +142,10 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
           <span>Pet Me</span>
         </button>
         <p className="mt-2 text-center text-[11px] text-[#A4AEA5]">
-          {moodNote || 'Just for bonding · no XP or stats added'}
+          {moodNote ||
+            (isSad
+              ? `Missed me? Away ${missedDays} days · Pet to cheer ${pet.name} up`
+              : 'Just for bonding · no XP, stats, or coins added')}
         </p>
       </div>
 
@@ -143,8 +173,10 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
             <p className="tabular text-[18px] font-bold text-[#F4F7F2]">{pet.stats.hp}</p>
           </div>
           <div className="flex-1 px-3">
-            <p className="text-[11px] text-[#A4AEA5]">Speed</p>
-            <p className="tabular text-[18px] font-bold text-[#F4F7F2]">{pet.stats.speed}</p>
+            <p className="text-[11px] text-[#A4AEA5]">Agility</p>
+            <p className="tabular text-[18px] font-bold text-[#F4F7F2]">
+              {pet.stats.agility ?? pet.stats.speed ?? 15}
+            </p>
           </div>
           <div className="flex-1 pl-3">
             <p className="text-[11px] text-[#A4AEA5]">Power</p>
@@ -153,59 +185,96 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-2 rounded-[14px] border border-white/[0.09] bg-[#0E1410] p-1">
+      {/* 3-Tab Segmented Switch: Food Store / Moves / Inventory */}
+      <div className="mt-6 flex items-center gap-1 rounded-[14px] border border-white/[0.09] bg-[#0E1410] p-1">
         <button
           type="button"
           onClick={() => setSubTab('store')}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[13px] font-semibold transition-colors cursor-pointer"
+          className="flex flex-1 items-center justify-center gap-1 rounded-[10px] py-2 text-[12px] font-semibold transition-colors cursor-pointer"
           style={{
             background: subTab === 'store' ? '#151F16' : 'transparent',
             color: subTab === 'store' ? '#B7FF00' : '#A4AEA5',
           }}
         >
-          <ShoppingBag size={14} strokeWidth={1.75} />
-          <span>Store</span>
+          <ShoppingBag size={13} strokeWidth={1.75} />
+          <span>Food</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('moves')}
+          className="flex flex-1 items-center justify-center gap-1 rounded-[10px] py-2 text-[12px] font-semibold transition-colors cursor-pointer"
+          style={{
+            background: subTab === 'moves' ? '#151F16' : 'transparent',
+            color: subTab === 'moves' ? '#B7FF00' : '#A4AEA5',
+          }}
+        >
+          <Swords size={13} strokeWidth={1.75} />
+          <span>Moves</span>
         </button>
         <button
           type="button"
           onClick={() => setSubTab('inventory')}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[13px] font-semibold transition-colors cursor-pointer"
+          className="flex flex-1 items-center justify-center gap-1 rounded-[10px] py-2 text-[12px] font-semibold transition-colors cursor-pointer"
           style={{
             background: subTab === 'inventory' ? '#151F16' : 'transparent',
             color: subTab === 'inventory' ? '#B7FF00' : '#A4AEA5',
           }}
         >
-          <PackageCheck size={14} strokeWidth={1.75} />
-          <span className="tabular">Inventory ({totalInvCount})</span>
+          <PackageCheck size={13} strokeWidth={1.75} />
+          <span className="tabular">Bag ({totalInvCount})</span>
         </button>
       </div>
 
       {subTab === 'store' ? (
-        <ul className="mt-3 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-          {STORE_ITEMS.map((item) => {
-            const canAfford = pet.points >= item.cost;
+        <div className="mt-4 space-y-5">
+          {FOOD_GROUPS.map(({ key, title }) => {
+            const groupItems = STORE_ITEMS.filter((i) => i.category === key);
             return (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-3.5">
-                <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-[#F4F7F2]">{item.name}</p>
-                  <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">{item.shortDesc}</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={!canAfford}
-                  onClick={() => onBuyItem(item)}
-                  className="pill-lime tabular shrink-0"
-                >
-                  {item.cost} pts
-                </button>
-              </li>
+              <div key={key}>
+                <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
+                  {title}
+                </p>
+                <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                  {groupItems.map((item) => {
+                    const canAfford = coins >= item.cost;
+                    return (
+                      <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[#F4F7F2]">{item.name}</p>
+                          <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">
+                            {item.shortDesc} · +{item.xpGain} XP
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => onBuyItem(item)}
+                          className="pill-lime tabular shrink-0"
+                        >
+                          {item.cost} coins
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             );
           })}
-        </ul>
+        </div>
+      ) : subTab === 'moves' ? (
+        <div className="mt-4">
+          <MoveShopSection
+            coins={coins}
+            unlockedMoves={unlockedMoves}
+            equippedMoves={equippedMoves}
+            onBuyMove={onBuyMove}
+            onEquipMove={onEquipMove}
+          />
+        </div>
       ) : inventory.length === 0 ? (
         <div className="mt-3 border-t border-white/[0.08] py-7">
           <p className="text-[13px] text-[#A4AEA5]">
-            Your bag is empty. Check off exercises to earn Consistency Points.
+            Your bag is empty. Check off workouts or win Arena battles to earn coins.
           </p>
         </div>
       ) : (
@@ -222,14 +291,16 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
                       ×{quantity}
                     </span>
                   </p>
-                  <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">{item.shortDesc}</p>
+                  <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">
+                    {item.shortDesc} · +{item.xpGain} XP
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleFeedItem(item)}
                   className="pill-lime shrink-0"
                 >
-                  {item.category === 'food' ? 'Feed' : 'Use'}
+                  Feed
                 </button>
               </li>
             );
@@ -258,7 +329,7 @@ export function PetView({ pet, inventory, onBuyItem, onUseItem }) {
               {pet.name} evolved
             </h2>
             <p className="tabular mt-1.5 text-[13px] text-[#A4AEA5]">
-              +20 HP · +20 Speed · +20 Power
+              +20 HP · +20 Agility · +20 Power
             </p>
             <button
               type="button"

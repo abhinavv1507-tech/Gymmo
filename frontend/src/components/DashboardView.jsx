@@ -1,157 +1,248 @@
-import { useState } from 'react';
-import { Check, ChevronRight, Loader2, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, ChevronRight, Clock, Loader2, RotateCcw } from 'lucide-react';
 import {
   formatShortDate,
   getEncouragementLine,
   getEvolutionStage,
   getPetSpritePath,
+  getStreakMultiplier,
   xpRequiredForNextLevel,
 } from '../lib/storage.js';
 
-const TIME_OPTIONS = ['10 mins', '20 mins', '30 mins', '45+ mins'];
-const EQUIPMENT_OPTIONS = ['No Equipment (Home)', 'Dumbbells', 'Full Gym'];
+const DAY_OPTIONS = [3, 4, 5, 6];
+
+function parseRestSeconds(item) {
+  if (typeof item.restSeconds === 'number' && item.restSeconds >= 10) return item.restSeconds;
+  const match = String(item.restTime || '').match(/(\d+)/);
+  if (match) {
+    const val = Number(match[1]);
+    if (val >= 10 && val <= 300) return val;
+  }
+  return 60;
+}
+
+function formatTimer(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
+}
 
 export function DashboardView({
   user,
   pet,
-  todayPlan,
+  weeklyPlan,
+  activeDayIndex,
   planTitle,
   planSource,
-  hasPlanForToday,
   generatingPlan,
-  onGeneratePlan,
+  onSelectDay,
+  onGenerateWeeklyPlan,
   onToggleExercise,
   onOpenExercise,
   onAskKris,
   onOpenPet,
   onResetDemo,
 }) {
-  const [selectedTime, setSelectedTime] = useState(user.timeCommitment || '20 mins');
-  const [selectedEquipment, setSelectedEquipment] = useState(
-    user.equipment || (user.isBeginner ? 'No Equipment (Home)' : 'Dumbbells'),
-  );
-  const [showPromptOverride, setShowPromptOverride] = useState(false);
+  const [selectedDays, setSelectedDays] = useState(user.daysPerWeek || 4);
+  const [showEditWeek, setShowEditWeek] = useState(false);
 
-  const completedCount = todayPlan.filter((item) => item.completed).length;
-  const totalCount = todayPlan.length;
-  const totalEstimatedMin = todayPlan.reduce((acc, item) => acc + item.estimatedMinutes, 0);
+  // Built-in lightweight rest timer (tap any exercise's rest pill to start/stop)
+  const [activeTimerId, setActiveTimerId] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!activeTimerId || secondsLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setActiveTimerId(null);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeTimerId, secondsLeft > 0]);
+
+  const hasWeeklyPlan = Array.isArray(weeklyPlan) && weeklyPlan.length > 0;
+  const safeDayIndex = hasWeeklyPlan ? Math.min(activeDayIndex, weeklyPlan.length - 1) : 0;
+  const activeDay = hasWeeklyPlan ? weeklyPlan[safeDayIndex] : null;
+  const dayExercises = (activeDay?.exercises || []).slice(0, 4);
+
+  const completedCount = dayExercises.filter((item) => item.completed).length;
+  const totalCount = dayExercises.length;
   const xpNeeded = xpRequiredForNextLevel(pet.level);
   const xpPct = Math.min(100, Math.round((pet.xp / Math.max(1, xpNeeded)) * 100));
   const stage = getEvolutionStage(pet.level);
-  const encouragement = getEncouragementLine(user.name, completedCount, totalCount);
+  const loginStreak = Math.max(1, Number(user.loginStreak) || Number(user.streakDays) || 1);
+  const streakMultiplier = getStreakMultiplier(loginStreak);
+  const isSad = Boolean(user.sadActive);
+  const missedDays = Number(user.missedDays) || 0;
+  const encouragement = getEncouragementLine(
+    user.name,
+    completedCount,
+    totalCount,
+    isSad,
+    missedDays,
+  );
 
-  const shouldShowCommitmentPrompt = !hasPlanForToday || todayPlan.length === 0 || showPromptOverride;
+  const showSetup = !hasWeeklyPlan || showEditWeek;
 
-  function handleBuildPlan() {
-    setShowPromptOverride(false);
-    onGeneratePlan(selectedTime, selectedEquipment);
+  const dayColsClass =
+    weeklyPlan.length === 3
+      ? 'grid-cols-3'
+      : weeklyPlan.length === 5
+        ? 'grid-cols-5'
+        : weeklyPlan.length >= 6
+          ? 'grid-cols-6'
+          : 'grid-cols-4';
+
+  function handleRebuild() {
+    setShowEditWeek(false);
+    setActiveTimerId(null);
+    setSecondsLeft(0);
+    onGenerateWeeklyPlan(selectedDays);
+  }
+
+  function handleToggleTimer(e, item) {
+    e.stopPropagation();
+    if (activeTimerId === item.id) {
+      setActiveTimerId(null);
+      setSecondsLeft(0);
+    } else {
+      setActiveTimerId(item.id);
+      setSecondsLeft(parseRestSeconds(item));
+    }
   }
 
   return (
-    <div className="scroll-area flex-1 px-5 pt-5 pb-28">
-      <div className="flex items-center justify-between text-[12px] text-[#A4AEA5]">
-        <span>{formatShortDate()}</span>
+    <div
+      className="flex h-full flex-col justify-between overflow-hidden px-4 pt-3.5 pb-[88px] select-none"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 80% 34% at 28% 0%, #101A10 0%, rgba(16, 26, 16, 0) 100%)',
+      }}
+    >
+      {/* 1. Top Utility Row */}
+      <header className="flex h-6 shrink-0 items-center justify-between">
+        <span className="text-[12px] font-medium tracking-tight text-[#A4AEA5]">
+          {formatShortDate()}
+        </span>
         <button
           type="button"
           onClick={onResetDemo}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#A4AEA5] hover:text-[#F4F7F2] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#A4AEA5] transition-colors hover:text-[#F4F7F2] cursor-pointer"
         >
           <RotateCcw size={12} strokeWidth={1.75} />
           <span>Reset Demo</span>
         </button>
-      </div>
+      </header>
 
-      <div className="mt-4">
-        <h1 className="tabular text-[36px] font-bold leading-[1.04] tracking-[-0.03em] text-[#F4F7F2]">
-          {user.streakDays > 0
-            ? `${user.streakDays} ${user.streakDays === 1 ? 'day' : 'days'} streak`
-            : 'Ready to start'}
-        </h1>
-        <p className="mt-1.5 text-[13px] text-[#A4AEA5]">
-          {user.minutesLoggedToday > 0
-            ? `${user.minutesLoggedToday} min logged today — 10 is enough.`
-            : 'Tell Kris what you have today and get one clear plan.'}
-        </p>
-      </div>
+      {/* 2. HERO PET STAGE (Open & unboxed, large cat, entire stage opens Pet tab) */}
+      <button
+        type="button"
+        onClick={onOpenPet}
+        aria-label={`Open ${pet.name}'s pet space`}
+        className="group flex w-full shrink-0 items-center gap-3 py-1 text-left focus:outline-none cursor-pointer"
+      >
+        {/* Left: Large unboxed zoomed cat sprite (~170px visual frame) */}
+        <div className="pet-sprite-wrap -ml-3 h-[176px] w-[156px] shrink-0 overflow-hidden">
+          <img
+            src={getPetSpritePath(pet.level, isSad)}
+            alt={isSad ? `${pet.name} missed you` : `${pet.name} stage ${stage}`}
+            className="pet-sprite-img scale-[1.55] transition-transform duration-200 group-active:scale-[1.48]"
+          />
+        </div>
 
-      <div className="gymmo-card mt-5 p-3.5">
-        <div className="flex items-center gap-3.5">
-          <button
-            type="button"
-            onClick={onOpenPet}
-            aria-label={`Open ${pet.name}'s pet space`}
-            className="pet-sprite-wrap h-24 w-24 shrink-0 rounded-[14px] bg-[#050706]/50 cursor-pointer"
-          >
-            <img
-              src={getPetSpritePath(pet.level)}
-              alt={`${pet.name} stage ${stage}`}
-              className="pet-sprite-img"
+        {/* Right: Streak, Pts, Cat Name, Quote, Stats, XP */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h1 className="tabular text-[25px] font-bold leading-[1.08] tracking-[-0.03em] text-[#F4F7F2]">
+            {isSad
+              ? 'Missed me?'
+              : `${loginStreak} ${loginStreak === 1 ? 'day' : 'days'} streak`}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="tabular inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+              style={{
+                backgroundColor: 'rgba(183, 255, 0, 0.12)',
+                border: '1px solid rgba(183, 255, 0, 0.28)',
+                color: '#B7FF00',
+              }}
+            >
+              {pet.coins ?? pet.points ?? 0} coins
+            </span>
+            <span
+              className="tabular inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+              style={{
+                backgroundColor: isSad
+                  ? 'rgba(255, 118, 118, 0.12)'
+                  : 'rgba(255, 255, 255, 0.05)',
+                border: isSad
+                  ? '1px solid rgba(255, 118, 118, 0.3)'
+                  : '1px solid rgba(255, 255, 255, 0.1)',
+                color: isSad ? '#FF9B9B' : '#F4F7F2',
+              }}
+            >
+              {isSad ? `Lv ${pet.level} · Sad` : `${streakMultiplier}× XP`}
+            </span>
+          </div>
+
+          <div className="mt-0.5 flex items-center gap-1">
+            <span className="truncate text-[19px] font-bold leading-none tracking-tight text-[#F4F7F2]">
+              {pet.name}
+            </span>
+            <ChevronRight
+              size={16}
+              strokeWidth={1.75}
+              className="shrink-0 text-[#A4AEA5] transition-transform group-hover:translate-x-0.5"
             />
-          </button>
+          </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="truncate text-[16px] font-bold text-[#F4F7F2]">{pet.name}</p>
-              <span className="tabular shrink-0 text-[12px] font-semibold text-[#B7FF00]">
-                {pet.points} pts
+          <p className="text-[12px] leading-snug text-[#A4AEA5]">{encouragement}</p>
+
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+              HP {pet.stats.hp}
+            </span>
+            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+              AGI {pet.stats.agility ?? pet.stats.speed ?? 15}
+            </span>
+            <span className="tabular rounded-md border border-white/10 bg-[#151F16]/80 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7F2]">
+              PWR {pet.stats.power}
+            </span>
+          </div>
+
+          <div className="mt-1">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-[#B7FF00] transition-all duration-300"
+                style={{ width: `${xpPct}%` }}
+              />
+            </div>
+            <p className="tabular mt-1 text-[10.5px] font-medium text-[#A4AEA5]">
+              {pet.xp} / {xpNeeded} XP
+            </p>
+          </div>
+        </div>
+      </button>
+
+      {showSetup ? (
+        <section className="gymmo-card flex shrink-0 flex-col gap-3.5 rounded-[18px] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="pet-sprite-wrap h-9 w-9 rounded-full bg-[#050706]/60">
+                <img src="/kris-coach.jpg" alt="Kris coach" className="pet-sprite-img" />
+              </div>
+              <span className="text-[11px] font-semibold tracking-wide text-[#B7FF00] uppercase">
+                Kris · Weekly split
               </span>
             </div>
-            <p className="tabular text-[11px] font-medium text-[#A4AEA5]">
-              Level {pet.level} · Stage {stage} of 5
-            </p>
-            <p className="mt-2 text-[13px] leading-[1.35] text-[#F4F7F2]/90">
-              {encouragement}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3.5 flex items-center divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3">
-          <div className="flex-1 pr-2">
-            <span className="text-[11px] text-[#A4AEA5]">HP</span>
-            <span className="tabular ml-2 text-[13px] font-bold text-[#F4F7F2]">
-              {pet.stats.hp}
-            </span>
-          </div>
-          <div className="flex-1 px-2.5">
-            <span className="text-[11px] text-[#A4AEA5]">SPD</span>
-            <span className="tabular ml-2 text-[13px] font-bold text-[#F4F7F2]">
-              {pet.stats.speed}
-            </span>
-          </div>
-          <div className="flex-1 pl-2.5">
-            <span className="text-[11px] text-[#A4AEA5]">PWR</span>
-            <span className="tabular ml-2 text-[13px] font-bold text-[#F4F7F2]">
-              {pet.stats.power}
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-2.5">
-          <div className="mb-1 flex items-center justify-between text-[11px] text-[#A4AEA5]">
-            <span>XP to Level {pet.level + 1}</span>
-            <span className="tabular">
-              {pet.xp} / {xpNeeded}
-            </span>
-          </div>
-          <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-[#B7FF00] transition-all duration-300"
-              style={{ width: `${xpPct}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {shouldShowCommitmentPrompt ? (
-        <section className="gymmo-card mt-5 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold tracking-wide text-[#B7FF00] uppercase">
-              Kris · Daily setup
-            </span>
-            {hasPlanForToday && todayPlan.length > 0 && (
+            {hasWeeklyPlan && (
               <button
                 type="button"
-                onClick={() => setShowPromptOverride(false)}
+                onClick={() => setShowEditWeek(false)}
                 className="text-[12px] font-medium text-[#A4AEA5] hover:text-[#F4F7F2] cursor-pointer"
               >
                 Cancel
@@ -159,163 +250,213 @@ export function DashboardView({
             )}
           </div>
 
-          <h2 className="mt-1.5 text-[22px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F4F7F2]">
-            Build today's plan.
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-[1.4] text-[#A4AEA5]">
-            Two quick picks so Kris tailors today's workout to you.
-          </p>
-
-          <div className="mt-5">
-            <p className="mb-2 text-[12px] font-semibold text-[#F4F7F2]">
-              How much time can you commit today?
+          <div>
+            <h2 className="text-[18px] font-bold leading-tight text-[#F4F7F2]">
+              Days at the gym per week
+            </h2>
+            <p className="mt-1 text-[12px] text-[#A4AEA5]">
+              Strictly 1–2 focused body parts each day.
             </p>
-            <div className="flex flex-wrap gap-2">
-              {TIME_OPTIONS.map((option) => {
-                const active = selectedTime === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setSelectedTime(option)}
-                    className="rounded-full px-3.5 py-2 text-[12px] font-semibold transition-colors cursor-pointer"
-                    style={{
-                      background: active ? '#B7FF00' : 'rgba(255,255,255,0.03)',
-                      color: active ? '#101800' : '#F4F7F2',
-                      border: active
-                        ? '1px solid #B7FF00'
-                        : '1px solid rgba(255,255,255,0.12)',
-                    }}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          <div className="mt-5">
-            <p className="mb-2 text-[12px] font-semibold text-[#F4F7F2]">
-              Available equipment
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {EQUIPMENT_OPTIONS.map((option) => {
-                const active = selectedEquipment === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setSelectedEquipment(option)}
-                    className="rounded-full px-3.5 py-2 text-[12px] font-semibold transition-colors cursor-pointer"
-                    style={{
-                      background: active ? '#B7FF00' : 'rgba(255,255,255,0.03)',
-                      color: active ? '#101800' : '#F4F7F2',
-                      border: active
-                        ? '1px solid #B7FF00'
-                        : '1px solid rgba(255,255,255,0.12)',
-                    }}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="grid grid-cols-4 gap-2">
+            {DAY_OPTIONS.map((d) => {
+              const active = selectedDays === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setSelectedDays(d)}
+                  className="tabular rounded-[12px] py-2.5 text-[12px] font-semibold transition-colors cursor-pointer"
+                  style={{
+                    background: active ? '#B7FF00' : '#0E1410',
+                    color: active ? '#101800' : '#F4F7F2',
+                    border: active
+                      ? '1px solid #B7FF00'
+                      : '1px solid rgba(255,255,255,0.09)',
+                  }}
+                >
+                  {d} days
+                </button>
+              );
+            })}
           </div>
 
           <button
             type="button"
             disabled={generatingPlan}
-            onClick={handleBuildPlan}
-            className="btn-lime mt-6"
+            onClick={handleRebuild}
+            className="btn-lime"
           >
             {generatingPlan ? (
               <>
                 <Loader2 size={17} strokeWidth={2.2} className="animate-spin" />
-                <span>Building your plan...</span>
+                <span>Building split...</span>
               </>
             ) : (
-              'Generate My Plan'
+              'Update Weekly Plan'
             )}
           </button>
         </section>
       ) : (
-        <section className="mt-7">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#F4F7F2]">
-                Today's plan
-              </h2>
-              <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">
-                {planTitle} · {completedCount} of {totalCount} done · {totalEstimatedMin} min
-              </p>
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-[#A4AEA5]">
-                <span>{planSource === 'gemini' ? 'Tailored by Gemini' : 'Built by Kris'}</span>
-                <button
-                  type="button"
-                  onClick={() => setShowPromptOverride(true)}
-                  className="inline-flex items-center gap-1 hover:text-[#F4F7F2] transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal size={11} strokeWidth={1.75} />
-                  <span>Change time / gear</span>
-                </button>
+        <>
+          {/* 3. Day Switcher Section */}
+          <section className="flex shrink-0 flex-col gap-2.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="truncate text-[18px] font-bold leading-tight tracking-tight text-[#F4F7F2]">
+                  {activeDay?.focus || planTitle || 'Workout day'}
+                </h2>
+                <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">
+                  {completedCount} of {totalCount} done ·{' '}
+                  <button
+                    type="button"
+                    onClick={() => setShowEditWeek(true)}
+                    className="text-[#F4F7F2]/80 hover:text-[#B7FF00] hover:underline transition-colors cursor-pointer"
+                  >
+                    Edit split
+                  </button>
+                  {planSource === 'gemini' ? '' : ''}
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={onAskKris}
+                className="pill-lime shrink-0 px-3 py-1.5 text-[12px] font-semibold tracking-tight"
+              >
+                Ask Kris
+              </button>
             </div>
-            <button type="button" onClick={onAskKris} className="pill-lime mt-0.5">
-              Ask Kris
-            </button>
-          </div>
 
-          <ul className="mt-3 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-            {todayPlan.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 py-3.5">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={item.completed}
-                  aria-label={`Mark ${item.name} as ${item.completed ? 'incomplete' : 'complete'}`}
-                  onClick={() => onToggleExercise(item.id)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] transition-colors cursor-pointer"
-                  style={{
-                    background: item.completed ? '#B7FF00' : 'transparent',
-                    border: item.completed
-                      ? '1px solid #B7FF00'
-                      : '1px solid rgba(255,255,255,0.22)',
-                    color: '#101800',
-                  }}
-                >
-                  {item.completed && <Check size={14} strokeWidth={2.75} />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenExercise(item)}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <p
-                      className="truncate text-[15px] font-semibold transition-colors"
+            <div className={`grid gap-2 ${dayColsClass}`}>
+              {weeklyPlan.map((day, idx) => {
+                const selected = idx === safeDayIndex;
+                const doneInDay = day.exercises.slice(0, 4).filter((e) => e.completed).length;
+                const totalInDay = Math.min(4, day.exercises.length);
+                const shortLabel =
+                  weeklyPlan.length >= 5 ? `D${idx + 1}` : day.dayLabel || `Day ${idx + 1}`;
+                return (
+                  <button
+                    key={`${day.dayLabel}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      onSelectDay(idx);
+                      setActiveTimerId(null);
+                      setSecondsLeft(0);
+                    }}
+                    className="flex flex-col items-center justify-center rounded-xl py-2 transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? '#B7FF00' : 'rgba(255,255,255,0.03)',
+                      color: selected ? '#101800' : '#A4AEA5',
+                      border: selected
+                        ? '1px solid #B7FF00'
+                        : '1px solid rgba(255,255,255,0.1)',
+                    }}
+                  >
+                    <span className="tabular text-[12px] font-bold leading-tight">
+                      {shortLabel}
+                    </span>
+                    <span
+                      className="tabular mt-0.5 text-[10.5px] font-medium leading-tight"
                       style={{
-                        color: item.completed ? '#A4AEA5' : '#F4F7F2',
-                        textDecoration: item.completed ? 'line-through' : 'none',
+                        color: selected ? 'rgba(16,24,0,0.78)' : '#A4AEA5',
                       }}
                     >
-                      {item.name}
-                    </p>
-                    <p className="tabular mt-0.5 text-[12px] text-[#A4AEA5]">
-                      {item.setsReps}
-                      {item.restTime ? ` · ${item.restTime}` : ''} · {item.muscle}
-                    </p>
+                      {doneInDay}/{totalInDay}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 4. Unified Workout Checklist Card */}
+          <section className="gymmo-card shrink-0 overflow-hidden rounded-[18px]">
+            <div className="divide-y divide-white/[0.08]">
+              {dayExercises.map((item) => {
+                const isTiming = activeTimerId === item.id;
+                const defaultRest = parseRestSeconds(item);
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => onOpenExercise(item)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenExercise(item);
+                      }
+                    }}
+                    className="flex h-[58px] items-center justify-between gap-2.5 px-3.5 transition-colors hover:bg-white/[0.02] active:bg-white/[0.04] cursor-pointer"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={item.completed}
+                        aria-label={`Mark ${item.name} complete`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleExercise(item.id);
+                        }}
+                        className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: item.completed ? '#B7FF00' : 'transparent',
+                          border: item.completed
+                            ? '1.5px solid #B7FF00'
+                            : '1.5px solid rgba(164, 174, 165, 0.55)',
+                          color: '#101800',
+                        }}
+                      >
+                        {item.completed && <Check size={13} strokeWidth={2.75} />}
+                      </button>
+
+                      <div className="min-w-0">
+                        <p
+                          className="truncate text-[14px] font-semibold leading-tight transition-colors"
+                          style={{
+                            color: item.completed ? '#A4AEA5' : '#F4F7F2',
+                            textDecoration: item.completed ? 'line-through' : 'none',
+                          }}
+                        >
+                          {item.name}
+                        </p>
+                        <p className="tabular mt-0.5 text-[11.5px] text-[#A4AEA5]">
+                          {item.setsReps}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleTimer(e, item)}
+                        aria-label={
+                          isTiming
+                            ? `Stop timer (${secondsLeft} seconds remaining)`
+                            : `Start ${defaultRest} second rest timer`
+                        }
+                        className="tabular inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: isTiming ? '#B7FF00' : 'rgba(255,255,255,0.05)',
+                          color: isTiming ? '#101800' : '#A4AEA5',
+                          border: isTiming
+                            ? '1px solid #B7FF00'
+                            : '1px solid rgba(255,255,255,0.1)',
+                        }}
+                      >
+                        <Clock size={11} strokeWidth={isTiming ? 2 : 1.75} />
+                        <span>{isTiming ? formatTimer(secondsLeft) : `${defaultRest}s`}</span>
+                      </button>
+                      <ChevronRight size={15} strokeWidth={1.75} className="text-[#A4AEA5]/60" />
+                    </div>
                   </div>
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.75}
-                    className="shrink-0 text-[#A4AEA5]/65"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        </>
       )}
     </div>
   );

@@ -1,26 +1,33 @@
 # Gymmo
 
-A calm, mobile-only fitness companion built in **plain JavaScript / JSX** (no TypeScript), split cleanly into **`frontend/`** and **`backend/`** so each deploys independently and your `GEMINI_API_KEY` stays strictly on the server.
+A calm, mobile-only fitness companion and cat-evolution game built in **plain JavaScript / JSX**, separated cleanly into **`frontend/`**, **`backend/`**, and **`supabase/`**.
 
 ## Project Structure
 
 ```text
 gymmo/
-├── frontend/   # React + JavaScript + Vite + Tailwind + Lucide (deploy to Vercel / Netlify)
-│   ├── public/cat-images/   # Hand-drawn egg & Level 1–5 cat sprites
+├── frontend/              # React + JS + Vite + Tailwind + Lucide + Supabase client
+│   ├── public/cat-images/ # Consistent egg & Level 1–5 cat sprites + Kris portrait
 │   ├── src/
-│   └── .env.example         # VITE_API_URL
-└── backend/    # Express + JavaScript + @google/genai (deploy to Render / Railway / Cloud Run)
-    ├── src/server.js
-    └── .env.example         # GEMINI_API_KEY, GEMINI_MODEL, PORT, CORS_ORIGIN
+│   └── .env.example       # VITE_API_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+├── backend/               # Express + JS + @google/genai (Gemini proxy)
+│   ├── src/server.js
+│   └── .env.example       # GEMINI_API_KEY, GEMINI_MODEL, PORT, CORS_ORIGIN
+└── supabase/
+    └── schema.sql         # cat_profiles table, RLS policies, and idempotent seed data
 ```
 
-## Local Development
+## 1. Supabase Setup (Optional for Live Leaderboard)
 
-Run backend and frontend in two separate terminals:
+1. Create a Supabase project and open **SQL Editor**.
+2. Paste and run [supabase/schema.sql](supabase/schema.sql) — this creates `public.cat_profiles`, enables RLS with public `SELECT`/`INSERT`/`UPDATE` policies for the zero-login demo, and seeds `aarav_lifts`, `riya_moves`, `kabir_runs`, and `tara_zen`.
+3. Copy your Project URL and anon key into `frontend/.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 
-### 1. Backend (`http://localhost:8787`)
+*(If Supabase keys are omitted or unreachable, the Arena runs cleanly offline using those exact 4 seeded contenders locally.)*
 
+## 2. Local Development (2 Terminals)
+
+### Backend (`http://localhost:8787`)
 ```powershell
 cd backend
 npm.cmd install
@@ -28,46 +35,24 @@ Copy-Item .env.example .env   # add your GEMINI_API_KEY
 npm.cmd run dev
 ```
 
-*(Default model: `gemini-3.5-flash-lite` — override anytime via `GEMINI_MODEL` in `backend/.env`. Endpoints: `GET /api/health`, `POST /api/kris/plan`, `POST /api/kris/chat`)*
-
-### 2. Frontend (`http://localhost:5173`)
-
+### Frontend (`http://localhost:5173`)
 ```powershell
 cd frontend
 npm.cmd install
-Copy-Item .env.example .env   # points VITE_API_URL to http://localhost:8787
+Copy-Item .env.example .env   # add VITE_API_URL and optional Supabase keys
 npm.cmd run dev
 ```
 
-If the backend is offline or `GEMINI_API_KEY` is not set yet, Kris automatically falls back to its built-in local planner so the app never crashes.
-
-## Deployment
-
-### Deploy Backend (`backend/`) — Render, Railway, or Fly.io
-- **Root Directory:** `backend`
-- **Build Command:** `npm install`
-- **Start Command:** `npm start`
-- **Environment Variables:**
-  - `GEMINI_API_KEY` — your Google AI Studio Gemini API key
-  - `GEMINI_MODEL` — `gemini-3.5-flash-lite` (optional override)
-  - `CORS_ORIGIN` — your deployed frontend URL (e.g., `https://your-gymmo.vercel.app`)
-  - `PORT` — provided automatically by the host
-
-### Deploy Frontend (`frontend/`) — Vercel or Netlify
-- **Root Directory:** `frontend`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Environment Variables:**
-  - `VITE_API_URL` — your deployed backend URL with no trailing slash (e.g., `https://gymmo-api.onrender.com`)
+## Key Features
+- **5-Tab Navigation:** `Dashboard`, `Kris`, `Exercises`, `Pet`, `Arena` (floating glass bottom bar).
+- **Seamless 2-Step Onboarding:** Enter Name, Days per Week, Goal, and Beginner status → Gemini builds your structured 1–2 body-part weekly gym split while you hatch and name your Level 1 cat (`HP: 100`, `Agility: 15`, `Power: 15`).
+- **Hero Cat Dashboard (Zero Scroll):** Large tappable cat stage, live Coins/XP/Stats, equal-width day switcher, unified 4-row checklist, and tap-to-start rest timer pills.
+- **Kris Coach:** Powered via backend `@google/genai` (with graceful local fallback), swaps workouts safely with zero medical claims or calorie counting.
+- **Exercises & Open-Source Demos:** Fetches keyless GIFs (`hasaneyldrm/exercises-dataset`, `ExerciseDB v1`) with dual-frame `yuhonas/free-exercise-db` 800ms loop fallback.
+- **Pet Space & Stat-Specific Food Store:** `Pet Me` is strictly for bonding (zero stats/XP/coins). Spend **Coins** on **HP Foods** (*Salmon Bowl*, *Bone Broth*), **Agility Foods** (*Matcha Milk*, *Berry Boost*), and **Power Foods** (*Protein Shake*, *Chicken & Rice*). Evolves every 5 levels (`+20 HP / +20 Agility / +20 Power`).
+- **Arena Leaderboard & 3-Move Battles:** Optional **Sync to Leaderboard** with unique `username`, XP-ranked leaderboard, Agility `FIRST STRIKE` advantage, and animated **Power Strike**, **Swift Dash**, and **Guard & Recover** combat with floating damage/crit/dodge/heal feedback and post-battle XP/win sync (`+60 XP` win / `+15 XP` participation).
 
 ## Open-source exercise dataset credits
-
-Gymmo uses public, keyless open-source exercise datasets and does not AI-generate exercise demonstrations:
-
-1. **hasaneyldrm/exercises-dataset** — Primary looping GIF dataset (`https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/data/exercises.json`).
-2. **ExerciseDB Open v1 (AscendAPI)** — Keyless secondary GIF endpoint (`https://oss.exercisedb.dev/api/v1/exercises`).
-3. **yuhonas/free-exercise-db** — Fallback open-source JSON and dual-frame exercise photography (`https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@v1.0.0/dist/exercises.json`), cycled every 800ms as a smooth animated loop.
-
-## Local pet assets
-
-The egg illustration and 5 evolution sprites live in `frontend/public/cat-images/` (`egg.jpg`, `level-1.jpg` through `level-5.jpg`) and are blended into `#050706` with `mix-blend-mode: lighten` and soft radial vignetting.
+1. `hasaneyldrm/exercises-dataset` — primary looping GIF dataset
+2. `ExerciseDB Open v1` (`oss.exercisedb.dev`) — keyless secondary GIFs
+3. `yuhonas/free-exercise-db` — fallback dual-frame photography (`800ms` cycle)
