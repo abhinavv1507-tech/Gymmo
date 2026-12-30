@@ -95,9 +95,12 @@ export function OnboardingView({
   // Step 1: Redesigned via Google Stitch (Gymmo Onboarding Step 1)
   if (step === 1) {
     return (
-      <div className="relative flex h-full flex-col justify-between overflow-hidden px-5 pt-5 pb-6">
+      <div
+        className="relative flex h-full flex-col justify-between overflow-hidden px-4 pt-3.5 sm:px-5 sm:pt-4"
+        style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}
+      >
         {/* Top Slim Bar */}
-        <header className="w-full space-y-2.5">
+        <header className="w-full shrink-0 space-y-2">
           <div className="flex items-center justify-between text-[12px] font-medium tracking-tight">
             <span className="font-semibold tracking-tight text-[#F4F7F2]">Gymmo</span>
             <span className="text-[#A4AEA5]">Step 1 of 2</span>
@@ -107,16 +110,16 @@ export function OnboardingView({
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="flex flex-1 flex-col justify-center space-y-5 py-3">
+        {/* Main Content (scroll-area safety net for keyboard / ultra-short screens) */}
+        <main className="scroll-area flex flex-1 flex-col justify-center space-y-3 py-2 [@media(min-height:780px)]:space-y-4">
           {/* Airy Hero Greeting Area */}
-          <section className="relative pt-1 pb-1">
+          <section className="relative pt-0.5 pr-16">
             <div
-              className="pointer-events-none absolute -top-2 right-0 h-20 w-20 rounded-full blur-md"
+              className="pointer-events-none absolute -top-2 right-0 h-16 w-16 rounded-full blur-md"
               style={{ background: 'rgba(183, 255, 0, 0.06)' }}
             />
             <div
-              className="pointer-events-none absolute top-0 right-1 flex h-14 w-14 items-center justify-center rounded-full"
+              className="pointer-events-none absolute top-0.5 right-0.5 flex h-12 w-12 items-center justify-center rounded-full"
               style={{
                 border: '1px solid rgba(183, 255, 0, 0.16)',
                 background: 'rgba(14, 20, 16, 0.85)',
@@ -124,8 +127,8 @@ export function OnboardingView({
             >
               <svg
                 aria-hidden="true"
-                width="26"
-                height="30"
+                width="22"
+                height="26"
                 viewBox="0 0 26 30"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -142,22 +145,22 @@ export function OnboardingView({
               </svg>
             </div>
 
-            <p className="mb-1.5 text-[12px] font-medium tracking-tight text-[#B7FF00]">
+            <p className="mb-1 text-[11.5px] font-medium tracking-tight text-[#B7FF00]">
               {getGreeting()}
             </p>
-            <h1 className="text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
+            <h1 className="text-[29px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2] [@media(min-height:780px)]:text-[33px]">
               Start small.
             </h1>
-            <p className="mt-1.5 max-w-[270px] text-[13.5px] leading-snug text-[#A4AEA5]">
+            <p className="mt-1 text-[12.5px] leading-snug text-[#A4AEA5]">
               A few quick details so Kris can build your week.
             </p>
           </section>
 
           {/* YOUR NAME */}
-          <section className="space-y-1.5">
+          <section className="space-y-1">
             <label
               htmlFor="user-name"
-              className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase"
+              className="block text-[10.5px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase"
             >
               Your name
             </label>
@@ -169,17 +172,17 @@ export function OnboardingView({
               placeholder="Maya"
               maxLength={24}
               autoComplete="off"
-              className="gymmo-card h-[48px] w-full rounded-[16px] px-3.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/45 outline-none focus:border-[#B7FF00]/70 transition-colors"
+              className="gymmo-card h-[42px] w-full rounded-[14px] px-3.5 text-[14.5px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/45 outline-none focus:border-[#B7FF00]/70 transition-colors [@media(min-height:780px)]:h-[46px]"
             />
           </section>
 
           {/* DAYS PER WEEK */}
-          <section className="space-y-1.5">
-            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+          <section className="space-y-1">
+            <span className="block text-[10.5px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
               Days per week
             </span>
             <div
-              className="grid grid-cols-4 gap-1 rounded-[16px] p-1"
+              className="grid grid-cols-4 gap-1 rounded-[14px] p-1"
               style={{
                 background: '#0B0F0C',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -192,7 +195,7 @@ export function OnboardingView({
                     key={days}
                     type="button"
                     onClick={() => setDaysPerWeek(days)}
-                    className="tabular h-[38px] rounded-[12px] text-[13px] transition-colors cursor-pointer"
+                    className="tabular h-[34px] rounded-[10px] text-[12.5px] transition-colors cursor-pointer [@media(min-height:780px)]:h-[38px]"
                     style={{
                       background: active ? '#B7FF00' : 'transparent',
                       color: active ? '#101800' : '#A4AEA5',
@@ -207,11 +210,11 @@ export function OnboardingView({
           </section>
 
           {/* YOUR GOAL (2x2 Tile Grid) */}
-          <section className="space-y-2">
-            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+          <section className="space-y-1.5">
+            <span className="block text-[10.5px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
               Your goal
             </span>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               {GOAL_TILES.map(({ id, title, sub, icon: Icon }) => {
                 const selected = goal === id;
                 return (
@@ -219,7 +222,7 @@ export function OnboardingView({
                     key={id}
                     type="button"
                     onClick={() => setGoal(id)}
-                    className="flex min-h-[112px] flex-col justify-between rounded-[18px] p-3.5 text-left transition-all duration-150 cursor-pointer"
+                    className="flex min-h-[86px] flex-col justify-between rounded-[16px] p-2.5 text-left transition-all duration-150 cursor-pointer [@media(min-height:780px)]:min-h-[104px] [@media(min-height:780px)]:p-3.5"
                     style={{
                       background: selected
                         ? 'linear-gradient(180deg, rgba(183, 255, 0, 0.09) 0%, rgba(21, 31, 22, 0.95) 100%)'
@@ -231,7 +234,7 @@ export function OnboardingView({
                   >
                     <div className="flex w-full items-start justify-between">
                       <span
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px]"
+                        className="flex h-7 w-7 items-center justify-center rounded-[9px] [@media(min-height:780px)]:h-8 [@media(min-height:780px)]:w-8"
                         style={{
                           background: selected
                             ? 'rgba(183, 255, 0, 0.15)'
@@ -239,7 +242,7 @@ export function OnboardingView({
                           color: selected ? '#B7FF00' : '#A4AEA5',
                         }}
                       >
-                        <Icon size={16} strokeWidth={1.75} />
+                        <Icon size={15} strokeWidth={1.75} />
                       </span>
                       {selected && (
                         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#B7FF00] text-[#101800]">
@@ -247,11 +250,11 @@ export function OnboardingView({
                         </span>
                       )}
                     </div>
-                    <div className="mt-3">
-                      <p className="text-[14px] font-semibold leading-tight text-[#F4F7F2]">
+                    <div className="mt-1.5 [@media(min-height:780px)]:mt-2.5">
+                      <p className="text-[13px] font-semibold leading-tight text-[#F4F7F2] [@media(min-height:780px)]:text-[14px]">
                         {title}
                       </p>
-                      <p className="mt-0.5 text-[11.5px] leading-tight text-[#A4AEA5]">
+                      <p className="mt-0.5 text-[10.5px] leading-tight text-[#A4AEA5] [@media(min-height:780px)]:text-[11.5px]">
                         {sub}
                       </p>
                     </div>
@@ -262,12 +265,12 @@ export function OnboardingView({
           </section>
 
           {/* EXPERIENCE */}
-          <section className="space-y-1.5">
-            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+          <section className="space-y-1">
+            <span className="block text-[10.5px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
               Experience
             </span>
             <div
-              className="grid grid-cols-2 gap-1 rounded-[16px] p-1"
+              className="grid grid-cols-2 gap-1 rounded-[14px] p-1"
               style={{
                 background: '#0B0F0C',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -276,7 +279,7 @@ export function OnboardingView({
               <button
                 type="button"
                 onClick={() => setIsBeginner(true)}
-                className="h-[40px] rounded-[12px] text-[13px] transition-all duration-150 cursor-pointer"
+                className="h-[36px] rounded-[10px] text-[12.5px] transition-all duration-150 cursor-pointer [@media(min-height:780px)]:h-[40px] [@media(min-height:780px)]:text-[13px]"
                 style={{
                   background: isBeginner ? '#151F16' : 'transparent',
                   border: isBeginner
@@ -291,7 +294,7 @@ export function OnboardingView({
               <button
                 type="button"
                 onClick={() => setIsBeginner(false)}
-                className="h-[40px] rounded-[12px] text-[13px] transition-all duration-150 cursor-pointer"
+                className="h-[36px] rounded-[10px] text-[12.5px] transition-all duration-150 cursor-pointer [@media(min-height:780px)]:h-[40px] [@media(min-height:780px)]:text-[13px]"
                 style={{
                   background: !isBeginner ? '#151F16' : 'transparent',
                   border: !isBeginner
@@ -308,10 +311,10 @@ export function OnboardingView({
         </main>
 
         {/* Anchored Bottom CTA */}
-        <footer className="pt-2">
+        <footer className="shrink-0 pt-2">
           <button
             type="button"
-            className="btn-lime"
+            className="btn-lime !min-h-[46px] [@media(min-height:780px)]:!min-h-[50px]"
             onClick={handleContinueStep1}
             disabled={!name.trim()}
           >
