@@ -97,7 +97,7 @@ export function OnboardingView({
             Start small.
           </h1>
           <p className="mt-2 text-[14px] leading-[1.45] text-[#A4AEA5]">
-            Tell Kris a bit about you — your weekly gym plan builds while you hatch your buddy.
+            Tell Kris a bit about you. Your weekly gym plan builds while you hatch your buddy.
           </p>
 
           <div className="mt-6">
