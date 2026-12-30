@@ -1,12 +1,19 @@
 import { useState } from 'react';
-import { Activity, ArrowLeft, Check, Flame, Loader2, Repeat, Target } from 'lucide-react';
-import { GOAL_META } from '../lib/storage.js';
+import {
+  ArrowLeft,
+  CalendarCheck,
+  Check,
+  Dumbbell,
+  Flame,
+  HeartPulse,
+  Loader2,
+} from 'lucide-react';
 
-const GOAL_LIST = [
-  { id: 'consistency', icon: Repeat },
-  { id: 'lose_fat', icon: Flame },
-  { id: 'build_muscle', icon: Target },
-  { id: 'stay_active', icon: Activity },
+const GOAL_TILES = [
+  { id: 'consistency', title: 'Build consistency', sub: 'Show up steady', icon: CalendarCheck },
+  { id: 'lose_fat', title: 'Lose fat', sub: 'Steady fat loss', icon: Flame },
+  { id: 'build_muscle', title: 'Build muscle', sub: 'Strength & size', icon: Dumbbell },
+  { id: 'stay_active', title: 'Stay active & fit', sub: 'Feel good daily', icon: HeartPulse },
 ];
 
 const DAY_OPTIONS = [3, 4, 5, 6];
@@ -85,35 +92,72 @@ export function OnboardingView({
     }
   }
 
-  // Step 1: Name, Goal, Days per Week, Beginner Status (no equipment question, full gym)
+  // Step 1: Redesigned via Google Stitch (Gymmo Onboarding Step 1)
   if (step === 1) {
     return (
-      <div className="flex h-full flex-col justify-between px-5 pt-5 pb-5">
-        <div className="scroll-area flex-1 pr-0.5">
-          <div className="mb-4">
-            <div className="mb-1.5 flex items-center justify-between text-[12px] font-medium text-[#A4AEA5]">
-              <span>Step 1 of 2</span>
-              <span>Gymmo</span>
-            </div>
-            <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-1/2 rounded-full bg-[#B7FF00] transition-all duration-300" />
-            </div>
+      <div className="relative flex h-full flex-col justify-between overflow-hidden px-5 pt-5 pb-6">
+        {/* Top Slim Bar */}
+        <header className="w-full space-y-2.5">
+          <div className="flex items-center justify-between text-[12px] font-medium tracking-tight">
+            <span className="font-semibold tracking-tight text-[#F4F7F2]">Gymmo</span>
+            <span className="text-[#A4AEA5]">Step 1 of 2</span>
           </div>
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="h-full w-1/2 rounded-full bg-[#B7FF00] transition-all duration-300" />
+          </div>
+        </header>
 
-          <p className="text-[12px] font-medium text-[#B7FF00]">
-            {getGreeting()}
-          </p>
-          <h1 className="mt-1 text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
-            Start small.
-          </h1>
-          <p className="mt-1.5 text-[13.5px] leading-[1.4] text-[#A4AEA5]">
-            Tell Kris a bit about you. Your weekly gym plan builds while you hatch your buddy.
-          </p>
+        {/* Main Content */}
+        <main className="flex flex-1 flex-col justify-center space-y-5 py-3">
+          {/* Airy Hero Greeting Area */}
+          <section className="relative pt-1 pb-1">
+            <div
+              className="pointer-events-none absolute -top-2 right-0 h-20 w-20 rounded-full blur-md"
+              style={{ background: 'rgba(183, 255, 0, 0.06)' }}
+            />
+            <div
+              className="pointer-events-none absolute top-0 right-1 flex h-14 w-14 items-center justify-center rounded-full"
+              style={{
+                border: '1px solid rgba(183, 255, 0, 0.16)',
+                background: 'rgba(14, 20, 16, 0.85)',
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                width="26"
+                height="30"
+                viewBox="0 0 26 30"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M5 10L6.5 3.5L10.5 7.5C11.3 7.2 12.1 7 13 7C13.9 7 14.7 7.2 15.5 7.5L19.5 3.5L21 10C22.3 12 23 14.6 23 17.5C23 23.3 18.5 27.5 13 27.5C7.5 27.5 3 23.3 3 17.5C3 14.6 3.7 12 5 10Z"
+                  stroke="#B7FF00"
+                  strokeOpacity="0.48"
+                  strokeWidth="1.35"
+                  strokeLinejoin="round"
+                />
+                <circle cx="9.8" cy="16.5" r="1" fill="#B7FF00" fillOpacity="0.6" />
+                <circle cx="16.2" cy="16.5" r="1" fill="#B7FF00" fillOpacity="0.6" />
+              </svg>
+            </div>
 
-          <div className="mt-4">
+            <p className="mb-1.5 text-[12px] font-medium tracking-tight text-[#B7FF00]">
+              {getGreeting()}
+            </p>
+            <h1 className="text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F4F7F2]">
+              Start small.
+            </h1>
+            <p className="mt-1.5 max-w-[270px] text-[13.5px] leading-snug text-[#A4AEA5]">
+              A few quick details so Kris can build your week.
+            </p>
+          </section>
+
+          {/* YOUR NAME */}
+          <section className="space-y-1.5">
             <label
               htmlFor="user-name"
-              className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase"
+              className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase"
             >
               Your name
             </label>
@@ -125,15 +169,22 @@ export function OnboardingView({
               placeholder="Maya"
               maxLength={24}
               autoComplete="off"
-              className="w-full rounded-[14px] border border-white/[0.09] bg-[#0E1410] px-4 py-2.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/50 outline-none focus:border-[#B7FF00]/60 transition-colors"
+              className="gymmo-card h-[48px] w-full rounded-[16px] px-3.5 text-[15px] font-medium text-[#F4F7F2] placeholder:text-[#A4AEA5]/45 outline-none focus:border-[#B7FF00]/70 transition-colors"
             />
-          </div>
+          </section>
 
-          <div className="mt-4">
-            <p className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
-              Days at the gym per week
-            </p>
-            <div className="grid grid-cols-4 gap-2">
+          {/* DAYS PER WEEK */}
+          <section className="space-y-1.5">
+            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+              Days per week
+            </span>
+            <div
+              className="grid grid-cols-4 gap-1 rounded-[16px] p-1"
+              style={{
+                background: '#0B0F0C',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+              }}
+            >
               {DAY_OPTIONS.map((days) => {
                 const active = daysPerWeek === days;
                 return (
@@ -141,93 +192,98 @@ export function OnboardingView({
                     key={days}
                     type="button"
                     onClick={() => setDaysPerWeek(days)}
-                    className="tabular rounded-[13px] py-2.5 text-center text-[13px] font-bold transition-colors cursor-pointer"
+                    className="tabular h-[38px] rounded-[12px] text-[13px] transition-colors cursor-pointer"
                     style={{
-                      background: active ? '#B7FF00' : '#0E1410',
-                      color: active ? '#101800' : '#F4F7F2',
-                      border: active
-                        ? '1px solid #B7FF00'
-                        : '1px solid rgba(255,255,255,0.09)',
+                      background: active ? '#B7FF00' : 'transparent',
+                      color: active ? '#101800' : '#A4AEA5',
+                      fontWeight: active ? 700 : 500,
                     }}
                   >
-                    {days} days
+                    {days === 6 ? '6 days' : days}
                   </button>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div className="mt-4">
-            <p className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
-              What brings you here?
-            </p>
-            <div className="flex flex-col gap-2">
-              {GOAL_LIST.map(({ id, icon: Icon }) => {
+          {/* YOUR GOAL (2x2 Tile Grid) */}
+          <section className="space-y-2">
+            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+              Your goal
+            </span>
+            <div className="grid grid-cols-2 gap-2.5">
+              {GOAL_TILES.map(({ id, title, sub, icon: Icon }) => {
                 const selected = goal === id;
-                const meta = GOAL_META[id];
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setGoal(id)}
-                    className="flex w-full items-center gap-3 rounded-[15px] px-3.5 py-2.5 text-left transition-colors cursor-pointer"
+                    className="flex min-h-[112px] flex-col justify-between rounded-[18px] p-3.5 text-left transition-all duration-150 cursor-pointer"
                     style={{
                       background: selected
-                        ? 'linear-gradient(180deg, #121B11 0%, #172315 100%)'
-                        : 'linear-gradient(180deg, #0E1410 0%, #121A13 100%)',
+                        ? 'linear-gradient(180deg, rgba(183, 255, 0, 0.09) 0%, rgba(21, 31, 22, 0.95) 100%)'
+                        : 'linear-gradient(180deg, #0E1410 0%, #151F16 100%)',
                       border: selected
-                        ? '1px solid #B7FF00'
-                        : '1px solid rgba(255,255,255,0.09)',
+                        ? '1px solid rgba(183, 255, 0, 0.55)'
+                        : '1px solid rgba(255, 255, 255, 0.09)',
                     }}
                   >
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
-                      style={{
-                        background: selected ? 'rgba(183,255,0,0.12)' : 'rgba(255,255,255,0.04)',
-                        color: selected ? '#B7FF00' : '#A4AEA5',
-                      }}
-                    >
-                      <Icon size={16} strokeWidth={1.75} />
-                    </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex w-full items-start justify-between">
+                      <span
+                        className="flex h-8 w-8 items-center justify-center rounded-[10px]"
+                        style={{
+                          background: selected
+                            ? 'rgba(183, 255, 0, 0.15)'
+                            : 'rgba(255, 255, 255, 0.05)',
+                          color: selected ? '#B7FF00' : '#A4AEA5',
+                        }}
+                      >
+                        <Icon size={16} strokeWidth={1.75} />
+                      </span>
+                      {selected && (
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#B7FF00] text-[#101800]">
+                          <Check size={10} strokeWidth={3} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-3">
                       <p className="text-[14px] font-semibold leading-tight text-[#F4F7F2]">
-                        {meta.label}
+                        {title}
                       </p>
-                      <p className="truncate text-[11px] leading-[1.3] text-[#A4AEA5]">
-                        {meta.subtitle}
+                      <p className="mt-0.5 text-[11.5px] leading-tight text-[#A4AEA5]">
+                        {sub}
                       </p>
                     </div>
-                    <span
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                      style={{
-                        background: selected ? '#B7FF00' : 'transparent',
-                        border: selected ? 'none' : '1px solid rgba(255,255,255,0.18)',
-                        color: '#101800',
-                      }}
-                    >
-                      {selected && <Check size={12} strokeWidth={2.5} />}
-                    </span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div className="mt-4 pb-2">
-            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[#A4AEA5] uppercase">
-              Are you a beginner?
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
+          {/* EXPERIENCE */}
+          <section className="space-y-1.5">
+            <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A4AEA5] uppercase">
+              Experience
+            </span>
+            <div
+              className="grid grid-cols-2 gap-1 rounded-[16px] p-1"
+              style={{
+                background: '#0B0F0C',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setIsBeginner(true)}
-                className="rounded-[13px] px-3 py-2.5 text-center text-[13px] font-semibold transition-colors cursor-pointer"
+                className="h-[40px] rounded-[12px] text-[13px] transition-all duration-150 cursor-pointer"
                 style={{
-                  background: isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
+                  background: isBeginner ? '#151F16' : 'transparent',
                   border: isBeginner
-                    ? '1px solid #B7FF00'
-                    : '1px solid rgba(255,255,255,0.09)',
+                    ? '1px solid rgba(183, 255, 0, 0.45)'
+                    : '1px solid transparent',
                   color: isBeginner ? '#F4F7F2' : '#A4AEA5',
+                  fontWeight: isBeginner ? 600 : 500,
                 }}
               >
                 Complete beginner
@@ -235,22 +291,24 @@ export function OnboardingView({
               <button
                 type="button"
                 onClick={() => setIsBeginner(false)}
-                className="rounded-[13px] px-3 py-2.5 text-center text-[13px] font-semibold transition-colors cursor-pointer"
+                className="h-[40px] rounded-[12px] text-[13px] transition-all duration-150 cursor-pointer"
                 style={{
-                  background: !isBeginner ? 'rgba(183,255,0,0.1)' : '#0E1410',
+                  background: !isBeginner ? '#151F16' : 'transparent',
                   border: !isBeginner
-                    ? '1px solid #B7FF00'
-                    : '1px solid rgba(255,255,255,0.09)',
+                    ? '1px solid rgba(183, 255, 0, 0.45)'
+                    : '1px solid transparent',
                   color: !isBeginner ? '#F4F7F2' : '#A4AEA5',
+                  fontWeight: !isBeginner ? 600 : 500,
                 }}
               >
                 Some experience
               </button>
             </div>
-          </div>
-        </div>
+          </section>
+        </main>
 
-        <div className="pt-3">
+        {/* Anchored Bottom CTA */}
+        <footer className="pt-2">
           <button
             type="button"
             className="btn-lime"
@@ -259,7 +317,7 @@ export function OnboardingView({
           >
             Continue
           </button>
-        </div>
+        </footer>
       </div>
     );
   }
