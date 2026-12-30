@@ -28,7 +28,7 @@ export function OnboardingView({
   const [taps, setTaps] = useState(0);
   const [eggAnim, setEggAnim] = useState('');
   const [hatched, setHatched] = useState(false);
-  const [petName, setPetName] = useState('Miso');
+  const [petName, setPetName] = useState('');
   const [enteringDashboard, setEnteringDashboard] = useState(false);
 
   const tapsLeft = Math.max(0, TAPS_TO_HATCH - taps);

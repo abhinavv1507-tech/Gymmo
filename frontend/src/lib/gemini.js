@@ -37,11 +37,31 @@ function ex(name, setsReps, restSeconds, muscle, equipment, estimatedMinutes, se
   };
 }
 
-// Strict 1–2 body-part local fallback gym splits (4 focused exercises per day)
+// Goal-aware, 1-2 body-part local fallback gym splits (4 focused exercises per day)
 function buildLocalWeeklyPlan(user, daysPerWeek) {
   const safeDays = Math.min(6, Math.max(3, Number(daysPerWeek || 4)));
-  const sets = user.isBeginner ? 3 : 4;
+  const goal = user.goal || 'consistency';
+  const sets = user.isBeginner ? 3 : goal === 'build_muscle' ? 4 : 3;
+  const repRange =
+    goal === 'build_muscle'
+      ? user.isBeginner ? '10' : '8'
+      : goal === 'lose_fat'
+        ? '12'
+        : goal === 'stay_active'
+          ? '10'
+          : '10';
+  const restBase =
+    goal === 'build_muscle' ? 75 : goal === 'lose_fat' ? 45 : 60;
+  const restMain = restBase + (goal === 'build_muscle' ? 15 : 0);
   const name = (user.name || '').trim() || 'friend';
+  const goalNote =
+    goal === 'build_muscle'
+      ? 'higher effort sets and longer rest'
+      : goal === 'lose_fat'
+        ? 'higher reps and shorter rest'
+        : goal === 'stay_active'
+          ? 'smooth tempo and balanced recovery'
+          : 'approachable volume to build the habit';
 
   const chestAndTriceps = {
     focus: 'Chest & Triceps',
@@ -49,8 +69,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
     exercises: [
       ex(
         'Dumbbell Bench Press',
-        `${sets} × 10`,
-        75,
+        `${sets} × ${repRange}`,
+        restMain,
         'Chest',
         'Dumbbell',
         8,
@@ -63,8 +83,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Incline Dumbbell Press',
-        '3 × 10',
-        60,
+        `3 × ${repRange}`,
+        restBase,
         'Chest',
         'Dumbbell',
         7,
@@ -73,8 +93,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Cable Chest Fly',
-        '3 × 12',
-        60,
+        `3 × ${goal === 'lose_fat' ? '15' : '12'}`,
+        restBase,
         'Chest',
         'Cable',
         6,
@@ -83,8 +103,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Triceps Rope Pushdown',
-        '3 × 12',
-        45,
+        `3 × ${goal === 'lose_fat' ? '15' : '12'}`,
+        Math.max(40, restBase - 15),
         'Arms',
         'Cable',
         5,
@@ -147,8 +167,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
     exercises: [
       ex(
         'Lat Pulldown',
-        `${sets} × 10`,
-        75,
+        `${sets} × ${repRange}`,
+        restMain,
         'Back',
         'Cable',
         7,
@@ -157,8 +177,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Seated Cable Row',
-        '3 × 10',
-        60,
+        `3 × ${repRange}`,
+        restBase,
         'Back',
         'Cable',
         7,
@@ -167,8 +187,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Single-Arm Dumbbell Row',
-        '3 × 10 each',
-        60,
+        `3 × ${repRange} each`,
+        restBase,
         'Back',
         'Dumbbell',
         7,
@@ -177,8 +197,8 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
       ),
       ex(
         'Dumbbell Bicep Curl',
-        '3 × 12',
-        45,
+        `3 × ${goal === 'lose_fat' ? '15' : '12'}`,
+        Math.max(40, restBase - 15),
         'Arms',
         'Dumbbell',
         5,
@@ -530,7 +550,7 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
 
   return {
     planName: `${safeDays}-day gym split`,
-    overview: `Built a focused ${safeDays}-day gym split for ${name} targeting 1–2 body parts each day.`,
+    overview: `Built a focused ${safeDays}-day split for ${name} (${goalNote}).`,
     days: templates.map((t, idx) => ({
       dayNumber: idx + 1,
       dayLabel: `Day ${idx + 1}`,
@@ -544,20 +564,36 @@ function buildLocalWeeklyPlan(user, daysPerWeek) {
   };
 }
 
+async function fetchJsonWithRetry(url, options, retries = 1) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 1400));
+      }
+    }
+  }
+  throw lastErr;
+}
+
 export async function generateWeeklyPlanWithGemini(user, daysPerWeek) {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/kris/weekly-plan`, {
+    const data = await fetchJsonWithRetry(`${getApiBaseUrl()}/api/kris/weekly-plan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user, daysPerWeek }),
     });
-    if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
-    const data = await res.json();
     if (!Array.isArray(data.days) || data.days.length === 0) {
       throw new Error('Invalid weekly plan response');
     }
     return { ...data, source: 'gemini' };
-  } catch {
+  } catch (err) {
+    console.warn('[Gymmo] Weekly plan fell back to local template:', err?.message || err);
     return buildLocalWeeklyPlan(user, daysPerWeek);
   }
 }
@@ -570,7 +606,7 @@ export async function chatWithKrisGemini(
   activeExercises = [],
 ) {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/kris/chat`, {
+    const data = await fetchJsonWithRetry(`${getApiBaseUrl()}/api/kris/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -586,11 +622,10 @@ export async function chatWithKrisGemini(
         })),
       }),
     });
-    if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
-    const data = await res.json();
     if (!data.text) throw new Error('Invalid chat response');
     return { ...data, source: 'gemini' };
-  } catch {
+  } catch (err) {
+    console.warn('[Gymmo] Kris chat fell back to local reply:', err?.message || err);
     const local = generateKrisReply(userMessage, user, activeExercises);
     return { ...local, source: 'local' };
   }
